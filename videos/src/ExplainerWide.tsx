@@ -20,6 +20,7 @@ import {
   FONT,
   FPS,
   MONO,
+  musicVolume,
   ORANGE,
   PURPLE,
   s,
@@ -35,7 +36,6 @@ import { Lang, LangContext, STRINGS, useLang } from "./i18n";
 const W = 1920;
 const H = 1080;
 const DURATION = s(41);
-const MUSIC_VOLUME = 0.12;
 
 // Left visual area / right title column
 const VIS_LEFT = 90;
@@ -755,16 +755,6 @@ const Captions: React.FC = () => {
     </div>
   );
 };
-
-const MUSIC_FADE_IN = s(1.5);
-const MUSIC_FADE_OUT = s(3);
-const musicVolume = (f: number) =>
-  interpolate(
-    f,
-    [0, MUSIC_FADE_IN, DURATION - MUSIC_FADE_OUT, DURATION],
-    [0, MUSIC_VOLUME, MUSIC_VOLUME, 0],
-    clamp,
-  );
 
 export const ExplainerWide: React.FC<{ lang: Lang }> = ({ lang }) => {
   const seq = (key: keyof typeof SCENES, C: React.FC) => {

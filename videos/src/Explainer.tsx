@@ -733,7 +733,22 @@ const Captions: React.FC = () => {
   );
 };
 
-export const Explainer: React.FC<{ lang: Lang }> = ({ lang }) => {
+// Background music: low volume with fade-in/out so the narration stays clear
+const MUSIC_VOLUME = 0.12;
+const MUSIC_FADE_IN = s(1.5);
+const MUSIC_FADE_OUT = s(3);
+export const musicVolume = (f: number) =>
+  interpolate(
+    f,
+    [0, MUSIC_FADE_IN, s(41) - MUSIC_FADE_OUT, s(41)],
+    [0, MUSIC_VOLUME, MUSIC_VOLUME, 0],
+    clamp,
+  );
+
+export const Explainer: React.FC<{ lang: Lang; music?: boolean }> = ({
+  lang,
+  music = false,
+}) => {
   const seq = (key: keyof typeof SCENES, C: React.FC) => {
     const [a, b] = SCENES[key];
     const dur = s(b) - s(a);
@@ -757,6 +772,9 @@ export const Explainer: React.FC<{ lang: Lang }> = ({ lang }) => {
         {seq("outro", Outro)}
         <Captions />
         <Audio src={staticFile(STRINGS[lang].narration)} />
+        {music && (
+          <Audio src={staticFile("explainer/music.mp3")} volume={musicVolume} />
+        )}
       </AbsoluteFill>
     </LangContext.Provider>
   );
@@ -788,7 +806,7 @@ export const ExplainerComposition: React.FC = () => (
     <Composition
       id="ExplainerEn"
       component={Explainer}
-      defaultProps={{ lang: "en" as Lang }}
+      defaultProps={{ lang: "en" as Lang, music: true }}
       durationInFrames={s(41)}
       fps={FPS}
       width={1080}
