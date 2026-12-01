@@ -12,20 +12,20 @@ import {
   useVideoConfig,
 } from "remotion";
 
-const FPS = 30;
-const s = (sec: number) => Math.round(sec * FPS);
+export const FPS = 30;
+export const s = (sec: number) => Math.round(sec * FPS);
 
-const BG = "#0e0b1a";
-const PURPLE = "#8b5cf6";
-const TEAL = "#2dd4bf";
-const ORANGE = "#f59e0b";
-const FONT = "'Liberation Sans', 'DejaVu Sans', sans-serif";
-const MONO = "'Liberation Mono', 'DejaVu Sans Mono', monospace";
-const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-const ease = Easing.bezier(0.22, 1, 0.36, 1);
+export const BG = "#0e0b1a";
+export const PURPLE = "#8b5cf6";
+export const TEAL = "#2dd4bf";
+export const ORANGE = "#f59e0b";
+export const FONT = "'Liberation Sans', 'DejaVu Sans', sans-serif";
+export const MONO = "'Liberation Mono', 'DejaVu Sans Mono', monospace";
+export const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+export const ease = Easing.bezier(0.22, 1, 0.36, 1);
 
 // Caption timings measured from the narration's pauses (seconds)
-const CAPTIONS: [number, number, string][] = [
+export const CAPTIONS: [number, number, string][] = [
   [0.0, 4.15, "איך יוצרים סרטון בלי מצלמה, בלי צילום, ובלי תוכנת עריכה?"],
   [4.6, 5.92, "פשוט כותבים אותו בקוד."],
   [6.35, 7.15, "שלב ראשון:"],
@@ -45,7 +45,7 @@ const CAPTIONS: [number, number, string][] = [
   [38.79, 41, "רק מקוד."],
 ];
 
-const SCENES = {
+export const SCENES = {
   intro: [0, 6.3],
   step1: [6.3, 11.7],
   step2: [11.7, 18.75],
@@ -54,10 +54,10 @@ const SCENES = {
   outro: [34.8, 41],
 } as const;
 
-const fadeInOut = (frame: number, dur: number) =>
+export const fadeInOut = (frame: number, dur: number) =>
   interpolate(frame, [0, 8, dur - 8, dur], [0, 1, 1, 0], clamp);
 
-const Background: React.FC = () => {
+export const Background: React.FC = () => {
   const frame = useCurrentFrame();
   const orbs = [
     { c: PURPLE, x: 20, y: 20, r: 900 },
@@ -126,7 +126,7 @@ const StepBadge: React.FC<{ n: number; title: string }> = ({ n, title }) => {
   );
 };
 
-const Card: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({
+export const Card: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({
   children,
   style,
 }) => (
@@ -547,7 +547,7 @@ export const Explainer: React.FC = () => {
   );
 };
 
-const FadeWrap: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, children }) => {
+export const FadeWrap: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, children }) => {
   const frame = useCurrentFrame();
   return <AbsoluteFill style={{ opacity: fadeInOut(frame, dur) }}>{children}</AbsoluteFill>;
 };
