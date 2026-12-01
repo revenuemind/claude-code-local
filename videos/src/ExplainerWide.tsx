@@ -13,7 +13,6 @@ import {
 } from "remotion";
 import {
   Background,
-  CAPTIONS,
   Card,
   clamp,
   ease,
@@ -27,6 +26,7 @@ import {
   SCENES,
   TEAL,
 } from "./Explainer";
+import { Lang, LangContext, STRINGS, useLang } from "./i18n";
 
 // Landscape (16:9) version of the Explainer: same scenes, timings and narration,
 // re-laid out for a wide frame. Step titles sit in a right-hand column (RTL),
@@ -45,7 +45,22 @@ const COL_WIDTH = 660;
 const CONTENT_TOP = 70;
 const CONTENT_BOTTOM = 880; // captions live below this
 
-const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({ n, title, sub }) => {
+// Hebrew (RTL): titles on the right, visuals on the left. English (LTR): mirrored.
+const useSides = () => {
+  const { rtl } = useLang();
+  return {
+    visLeft: rtl ? VIS_LEFT : W - VIS_LEFT - VIS_WIDTH,
+    colSide: rtl ? { right: COL_RIGHT } : { left: COL_RIGHT },
+  };
+};
+
+const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({
+  n,
+  title,
+  sub,
+}) => {
+  const { t, sign } = useLang();
+  const { colSide } = useSides();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = spring({ frame, fps, config: { damping: 14 } });
@@ -54,7 +69,7 @@ const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({ n, tit
     <div
       style={{
         position: "absolute",
-        right: COL_RIGHT,
+        ...colSide,
         top: CONTENT_TOP,
         width: COL_WIDTH,
         height: CONTENT_BOTTOM - CONTENT_TOP,
@@ -63,7 +78,7 @@ const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({ n, tit
         justifyContent: "center",
         alignItems: "flex-start",
         gap: 30,
-        direction: "rtl",
+        direction: t.dir,
         fontFamily: FONT,
       }}
     >
@@ -76,10 +91,10 @@ const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({ n, tit
           fontSize: 40,
           fontWeight: 700,
           opacity: p,
-          transform: `translateX(${(1 - p) * 80}px)`,
+          transform: `translateX(${(1 - p) * 80 * sign}px)`,
         }}
       >
-        שלב {n}
+        {t.step(n)}
       </div>
       <div
         style={{
@@ -88,7 +103,7 @@ const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({ n, tit
           fontWeight: 800,
           lineHeight: 1.1,
           opacity: p,
-          transform: `translateX(${(1 - p) * 120}px)`,
+          transform: `translateX(${(1 - p) * 120 * sign}px)`,
         }}
       >
         {title}
@@ -101,53 +116,87 @@ const StepTitle: React.FC<{ n: number; title: string; sub: string }> = ({ n, tit
           background: `linear-gradient(90deg, ${TEAL}, ${PURPLE})`,
         }}
       />
-      <div style={{ color: "rgba(255,255,255,0.7)", fontSize: 42, lineHeight: 1.35, opacity: subP }}>{sub}</div>
+      <div
+        style={{
+          color: "rgba(255,255,255,0.7)",
+          fontSize: 42,
+          lineHeight: 1.35,
+          opacity: subP,
+        }}
+      >
+        {sub}
+      </div>
     </div>
   );
 };
 
-const Visual: React.FC<{ children: React.ReactNode; gap?: number }> = ({ children, gap = 50 }) => (
-  <div
-    style={{
-      position: "absolute",
-      left: VIS_LEFT,
-      top: CONTENT_TOP,
-      width: VIS_WIDTH,
-      height: CONTENT_BOTTOM - CONTENT_TOP,
-      display: "flex",
-      flexDirection: "column",
-      justifyContent: "center",
-      alignItems: "center",
-      gap,
-      fontFamily: FONT,
-    }}
-  >
-    {children}
-  </div>
-);
+const Visual: React.FC<{ children: React.ReactNode; gap?: number }> = ({
+  children,
+  gap = 50,
+}) => {
+  const { visLeft } = useSides();
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: visLeft,
+        top: CONTENT_TOP,
+        width: VIS_WIDTH,
+        height: CONTENT_BOTTOM - CONTENT_TOP,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        gap,
+        fontFamily: FONT,
+      }}
+    >
+      {children}
+    </div>
+  );
+};
 
 // --- Scenes ---------------------------------------------------------------
 
 const Intro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const items = ["בלי מצלמה", "בלי צילום", "בלי עריכה"];
+  const { t, rtl, sign } = useLang();
+  const items = t.intro;
   const starts = [s(0.4), s(1.7), s(2.8)];
   const code = spring({ frame: frame - s(4.6), fps, config: { damping: 10 } });
   const word = spring({ frame: frame - s(4.8), fps, config: { damping: 12 } });
   const listOut = interpolate(frame, [s(4.3), s(4.7)], [1, 0], clamp);
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", direction: "rtl", fontFamily: FONT }}>
-      <div style={{ display: "flex", gap: 70, opacity: listOut, marginTop: -80 }}>
+    <AbsoluteFill
+      style={{
+        justifyContent: "center",
+        alignItems: "center",
+        direction: t.dir,
+        fontFamily: FONT,
+      }}
+    >
+      <div
+        style={{ display: "flex", gap: 70, opacity: listOut, marginTop: -80 }}
+      >
         {items.map((t, i) => {
-          const p = spring({ frame: frame - starts[i], fps, config: { damping: 13 } });
-          const strike = interpolate(frame, [starts[i] + 10, starts[i] + 22], [0, 100], clamp);
+          const p = spring({
+            frame: frame - starts[i],
+            fps,
+            config: { damping: 13 },
+          });
+          const strike = interpolate(
+            frame,
+            [starts[i] + 10, starts[i] + 22],
+            [0, 100],
+            clamp,
+          );
           return (
             <div
               key={t}
               style={{
                 position: "relative",
-                fontSize: 92,
+                fontSize: rtl ? 92 : 80,
                 fontWeight: 800,
                 color: "white",
                 whiteSpace: "nowrap",
@@ -159,7 +208,7 @@ const Intro: React.FC = () => {
               <div
                 style={{
                   position: "absolute",
-                  right: 0,
+                  ...(rtl ? { right: 0 } : { left: 0 }),
                   top: "52%",
                   height: 11,
                   width: `${strike}%`,
@@ -197,15 +246,15 @@ const Intro: React.FC = () => {
           style={{
             fontSize: 190,
             fontWeight: 900,
-            direction: "rtl",
+            direction: t.dir,
             background: `linear-gradient(90deg, ${TEAL}, ${PURPLE})`,
             WebkitBackgroundClip: "text",
             color: "transparent",
             opacity: word,
-            transform: `translateX(${(1 - word) * 120}px)`,
+            transform: `translateX(${(1 - word) * 120 * sign}px)`,
           }}
         >
-          רק קוד
+          {t.justCode}
         </div>
       </div>
     </AbsoluteFill>
@@ -213,11 +262,16 @@ const Intro: React.FC = () => {
 };
 
 const Step1: React.FC = () => {
+  const { t } = useLang();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const cmd = "npx create-video";
-  const typed = cmd.slice(0, Math.floor(interpolate(frame, [s(1.2), s(2.4)], [0, cmd.length], clamp)));
-  const flow = (d: number) => spring({ frame: frame - s(d), fps, config: { damping: 14 } });
+  const typed = cmd.slice(
+    0,
+    Math.floor(interpolate(frame, [s(1.2), s(2.4)], [0, cmd.length], clamp)),
+  );
+  const flow = (d: number) =>
+    spring({ frame: frame - s(d), fps, config: { damping: 14 } });
   const card = spring({ frame: frame - s(0.4), fps, config: { damping: 14 } });
   const boxes = [
     { label: "React", color: TEAL, d: 2.6 },
@@ -226,26 +280,74 @@ const Step1: React.FC = () => {
   ];
   return (
     <AbsoluteFill>
-      <StepTitle n={1} title="פרויקט Remotion" sub="ספרייה שהופכת קוד React לווידאו" />
+      <StepTitle n={1} title={t.titles[0]} sub={t.subs[0]} />
       <Visual gap={80}>
-        <Card style={{ width: 900, opacity: card, transform: `translateY(${(1 - card) * 40}px)` }}>
+        <Card
+          style={{
+            width: 900,
+            opacity: card,
+            transform: `translateY(${(1 - card) * 40}px)`,
+          }}
+        >
           <div style={{ display: "flex", gap: 14, marginBottom: 28 }}>
             {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
-              <div key={c} style={{ width: 22, height: 22, borderRadius: 11, background: c }} />
+              <div
+                key={c}
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 11,
+                  background: c,
+                }}
+              />
             ))}
           </div>
-          <div style={{ fontFamily: MONO, fontSize: 58, color: "#e6e8ff", direction: "ltr" }}>
+          <div
+            style={{
+              fontFamily: MONO,
+              fontSize: 58,
+              color: "#e6e8ff",
+              direction: "ltr",
+            }}
+          >
             <span style={{ color: TEAL }}>$ </span>
             {typed}
-            <span style={{ opacity: Math.floor(frame / 8) % 2 ? 0 : 1, color: TEAL }}>▍</span>
+            <span
+              style={{
+                opacity: Math.floor(frame / 8) % 2 ? 0 : 1,
+                color: TEAL,
+              }}
+            >
+              ▍
+            </span>
           </div>
         </Card>
-        <div style={{ display: "flex", alignItems: "center", gap: 24, direction: "ltr" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 24,
+            direction: "ltr",
+          }}
+        >
           {boxes.map((b, i) => {
             const p = flow(b.d);
             return (
-              <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 24 }}>
-                {i > 0 && <div style={{ fontSize: 64, color: "rgba(255,255,255,0.6)", opacity: p }}>→</div>}
+              <div
+                key={b.label}
+                style={{ display: "flex", alignItems: "center", gap: 24 }}
+              >
+                {i > 0 && (
+                  <div
+                    style={{
+                      fontSize: 64,
+                      color: "rgba(255,255,255,0.6)",
+                      opacity: p,
+                    }}
+                  >
+                    →
+                  </div>
+                )}
                 <div
                   style={{
                     padding: "30px 40px",
@@ -270,11 +372,14 @@ const Step1: React.FC = () => {
 };
 
 const Step2: React.FC = () => {
+  const { t } = useLang();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = Math.max(0, frame - s(1.0));
   const loop = local % 60;
-  const x = interpolate(loop, [0, 30, 60], [0, 1, 0], { easing: Easing.inOut(Easing.cubic) });
+  const x = interpolate(loop, [0, 30, 60], [0, 1, 0], {
+    easing: Easing.inOut(Easing.cubic),
+  });
   const card = spring({ frame: frame - s(0.8), fps, config: { damping: 14 } });
   const demo = spring({ frame: frame - s(3.2), fps, config: { damping: 14 } });
   const lines = [
@@ -284,10 +389,21 @@ const Step2: React.FC = () => {
   ];
   return (
     <AbsoluteFill>
-      <StepTitle n={2} title="כל סצנה = רכיב" sub="תנועה מחושבת לפי מספר הפריים" />
+      <StepTitle n={2} title={t.titles[1]} sub={t.subs[1]} />
       <Visual gap={40}>
-        <Card style={{ width: 940, transform: `scale(${card})`, opacity: card }}>
-          <pre style={{ margin: 0, fontFamily: MONO, fontSize: 42, lineHeight: 1.6, color: "#e6e8ff", direction: "ltr" }}>
+        <Card
+          style={{ width: 940, transform: `scale(${card})`, opacity: card }}
+        >
+          <pre
+            style={{
+              margin: 0,
+              fontFamily: MONO,
+              fontSize: 42,
+              lineHeight: 1.6,
+              color: "#e6e8ff",
+              direction: "ltr",
+            }}
+          >
             {lines.map((l, i) => (
               <div key={i}>
                 <span style={{ color: PURPLE }}>{l[0]}</span>
@@ -297,9 +413,26 @@ const Step2: React.FC = () => {
             ))}
           </pre>
         </Card>
-        <Card style={{ width: 940, opacity: demo, transform: `translateY(${(1 - demo) * 60}px)` }}>
-          <div style={{ fontFamily: MONO, fontSize: 40, color: "rgba(255,255,255,0.7)", direction: "ltr", marginBottom: 26 }}>
-            frame: <span style={{ color: ORANGE }}>{String(Math.floor(loop)).padStart(2, "0")}</span>
+        <Card
+          style={{
+            width: 940,
+            opacity: demo,
+            transform: `translateY(${(1 - demo) * 60}px)`,
+          }}
+        >
+          <div
+            style={{
+              fontFamily: MONO,
+              fontSize: 40,
+              color: "rgba(255,255,255,0.7)",
+              direction: "ltr",
+              marginBottom: 26,
+            }}
+          >
+            frame:{" "}
+            <span style={{ color: ORANGE }}>
+              {String(Math.floor(loop)).padStart(2, "0")}
+            </span>
           </div>
           <div style={{ position: "relative", height: 120, direction: "ltr" }}>
             <div
@@ -321,15 +454,34 @@ const Step2: React.FC = () => {
 };
 
 const Step3: React.FC = () => {
+  const { t } = useLang();
+  const { visLeft } = useSides();
   const frame = useCurrentFrame();
-  const apart = interpolate(frame, [s(1.6), s(2.6), s(5.6), s(6.6)], [0, 1, 1, 0], { ...clamp, easing: ease });
+  const apart = interpolate(
+    frame,
+    [s(1.6), s(2.6), s(5.6), s(6.6)],
+    [0, 1, 1, 0],
+    { ...clamp, easing: ease },
+  );
   const show = interpolate(frame, [s(0.6), s(1.4)], [0, 1], clamp);
   const LW = 152 * 2.4;
   const LH = 162 * 2.4;
   const PANEL_H = 790;
   const PANEL_TOP = CONTENT_TOP + 10;
-  const layer = (src: string, dx: number, dy: number, label: string, color: string, delay: number) => {
-    const lab = interpolate(frame, [s(delay), s(delay + 0.4), s(5.4), s(5.8)], [0, 1, 1, 0], clamp);
+  const layer = (
+    src: string,
+    dx: number,
+    dy: number,
+    label: string,
+    color: string,
+    delay: number,
+  ) => {
+    const lab = interpolate(
+      frame,
+      [s(delay), s(delay + 0.4), s(5.4), s(5.8)],
+      [0, 1, 1, 0],
+      clamp,
+    );
     return (
       <div
         style={{
@@ -353,7 +505,7 @@ const Step3: React.FC = () => {
             background: "white",
             fontSize: 38,
             fontWeight: 700,
-            direction: "rtl",
+            direction: t.dir,
             fontFamily: FONT,
             opacity: lab,
           }}
@@ -365,12 +517,12 @@ const Step3: React.FC = () => {
   };
   return (
     <AbsoluteFill>
-      <StepTitle n={3} title="פירוק לשכבות" sub="כל חלק בלוגו זז בנפרד" />
+      <StepTitle n={3} title={t.titles[2]} sub={t.subs[2]} />
       <div
         style={{
           position: "absolute",
           top: PANEL_TOP,
-          left: VIS_LEFT,
+          left: visLeft,
           width: VIS_WIDTH,
           height: PANEL_H,
           borderRadius: 48,
@@ -383,33 +535,54 @@ const Step3: React.FC = () => {
         style={{
           position: "absolute",
           top: PANEL_TOP + (PANEL_H - LH) / 2 + 70,
-          left: VIS_LEFT + (VIS_WIDTH - LW) / 2,
+          left: visLeft + (VIS_WIDTH - LW) / 2,
           width: LW,
           height: LH,
           opacity: show,
         }}
       >
-        {layer("logo/left.png", -280, 30, "המוח", PURPLE, 2.2)}
-        {layer("logo/right.png", 280, 30, "האות B", TEAL, 3.2)}
-        {layer("logo/arrows.png", 0, -150, "החיצים", ORANGE, 4.2)}
+        {layer("logo/left.png", -280, 30, t.layers[0], PURPLE, 2.2)}
+        {layer("logo/right.png", 280, 30, t.layers[1], TEAL, 3.2)}
+        {layer("logo/arrows.png", 0, -150, t.layers[2], ORANGE, 4.2)}
       </div>
     </AbsoluteFill>
   );
 };
 
 const Step4: React.FC = () => {
+  const { t } = useLang();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const wave = spring({ frame: frame - s(1.0), fps, config: { damping: 14 } });
-  const progress = interpolate(frame, [s(3.5), s(7.2)], [0, 100], { ...clamp, easing: Easing.inOut(Easing.quad) });
+  const progress = interpolate(frame, [s(3.5), s(7.2)], [0, 100], {
+    ...clamp,
+    easing: Easing.inOut(Easing.quad),
+  });
   const done = spring({ frame: frame - s(7.2), fps, config: { damping: 9 } });
   return (
     <AbsoluteFill>
-      <StepTitle n={4} title="קריינות ורינדור" sub="30 פריימים בשנייה, ישר לקובץ וידאו" />
+      <StepTitle n={4} title={t.titles[3]} sub={t.subs[3]} />
       <Visual gap={44}>
-        <Card style={{ width: 940, height: 220, display: "flex", alignItems: "center", gap: 10, opacity: wave, direction: "ltr" }}>
+        <Card
+          style={{
+            width: 940,
+            height: 220,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            opacity: wave,
+            direction: "ltr",
+          }}
+        >
           {new Array(48).fill(0).map((_, i) => {
-            const h = 24 + Math.abs(Math.sin(i * 0.7 + frame * 0.25) * Math.cos(i * 0.31 + frame * 0.11)) * 130 * wave;
+            const h =
+              24 +
+              Math.abs(
+                Math.sin(i * 0.7 + frame * 0.25) *
+                  Math.cos(i * 0.31 + frame * 0.11),
+              ) *
+                130 *
+                wave;
             return (
               <div
                 key={i}
@@ -424,15 +597,47 @@ const Step4: React.FC = () => {
           })}
         </Card>
         <Card style={{ width: 940 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", color: "white", fontSize: 44, fontFamily: MONO, direction: "ltr", marginBottom: 26 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              color: "white",
+              fontSize: 44,
+              fontFamily: MONO,
+              direction: "ltr",
+              marginBottom: 26,
+            }}
+          >
             <span>Rendering… 30 FPS</span>
             <span style={{ color: TEAL }}>{Math.round(progress)}%</span>
           </div>
-          <div style={{ height: 30, borderRadius: 15, background: "rgba(255,255,255,0.1)", overflow: "hidden", direction: "ltr" }}>
-            <div style={{ width: `${progress}%`, height: "100%", background: `linear-gradient(90deg, ${PURPLE}, ${TEAL})` }} />
+          <div
+            style={{
+              height: 30,
+              borderRadius: 15,
+              background: "rgba(255,255,255,0.1)",
+              overflow: "hidden",
+              direction: "ltr",
+            }}
+          >
+            <div
+              style={{
+                width: `${progress}%`,
+                height: "100%",
+                background: `linear-gradient(90deg, ${PURPLE}, ${TEAL})`,
+              }}
+            />
           </div>
         </Card>
-        <div style={{ fontSize: 84, fontWeight: 900, color: "white", transform: `scale(${done})`, fontFamily: MONO }}>
+        <div
+          style={{
+            fontSize: 84,
+            fontWeight: 900,
+            color: "white",
+            transform: `scale(${done})`,
+            fontFamily: MONO,
+          }}
+        >
           ✓ video.mp4
         </div>
       </Visual>
@@ -441,13 +646,14 @@ const Step4: React.FC = () => {
 };
 
 const Outro: React.FC = () => {
+  const { t } = useLang();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const q = spring({ frame, fps, config: { damping: 14 } });
   const logo = spring({ frame: frame - s(1.9), fps, config: { damping: 12 } });
   const final = spring({ frame: frame - s(4.0), fps, config: { damping: 10 } });
   return (
-    <AbsoluteFill style={{ fontFamily: FONT, direction: "rtl" }}>
+    <AbsoluteFill style={{ fontFamily: FONT, direction: t.dir }}>
       <div
         style={{
           position: "absolute",
@@ -461,7 +667,7 @@ const Outro: React.FC = () => {
           transform: `translateY(${(1 - q) * -40}px)`,
         }}
       >
-        והסרטון הזה?
+        {t.outroQ}
       </div>
       <div
         style={{
@@ -485,7 +691,7 @@ const Outro: React.FC = () => {
             whiteSpace: "nowrap",
           }}
         >
-          רק מקוד.
+          {t.outroFinal}
         </div>
         <div
           style={{
@@ -498,7 +704,10 @@ const Outro: React.FC = () => {
           }}
         >
           <div style={{ height: 250, overflow: "hidden" }}>
-            <Img src={staticFile("logo/original.png")} style={{ width: "100%", display: "block", marginTop: -140 }} />
+            <Img
+              src={staticFile("logo/original.png")}
+              style={{ width: "100%", display: "block", marginTop: -140 }}
+            />
           </div>
         </div>
       </div>
@@ -507,9 +716,10 @@ const Outro: React.FC = () => {
 };
 
 const Captions: React.FC = () => {
+  const { t: tr } = useLang();
   const frame = useCurrentFrame();
   const t = frame / FPS;
-  const cap = CAPTIONS.find(([a, b]) => t >= a && t < b + 0.25);
+  const cap = tr.captions.find(([a, b]) => t >= a && t < b + 0.25);
   if (!cap) return null;
   const local = frame - s(cap[0]);
   const p = interpolate(local, [0, 5], [0, 1], clamp);
@@ -522,7 +732,7 @@ const Captions: React.FC = () => {
         right: 160,
         display: "flex",
         justifyContent: "center",
-        direction: "rtl",
+        direction: tr.dir,
         fontFamily: FONT,
       }}
     >
@@ -549,9 +759,14 @@ const Captions: React.FC = () => {
 const MUSIC_FADE_IN = s(1.5);
 const MUSIC_FADE_OUT = s(3);
 const musicVolume = (f: number) =>
-  interpolate(f, [0, MUSIC_FADE_IN, DURATION - MUSIC_FADE_OUT, DURATION], [0, MUSIC_VOLUME, MUSIC_VOLUME, 0], clamp);
+  interpolate(
+    f,
+    [0, MUSIC_FADE_IN, DURATION - MUSIC_FADE_OUT, DURATION],
+    [0, MUSIC_VOLUME, MUSIC_VOLUME, 0],
+    clamp,
+  );
 
-export const ExplainerWide: React.FC = () => {
+export const ExplainerWide: React.FC<{ lang: Lang }> = ({ lang }) => {
   const seq = (key: keyof typeof SCENES, C: React.FC) => {
     const [a, b] = SCENES[key];
     const dur = s(b) - s(a);
@@ -564,21 +779,42 @@ export const ExplainerWide: React.FC = () => {
     );
   };
   return (
-    <AbsoluteFill>
-      <Background />
-      {seq("intro", Intro)}
-      {seq("step1", Step1)}
-      {seq("step2", Step2)}
-      {seq("step3", Step3)}
-      {seq("step4", Step4)}
-      {seq("outro", Outro)}
-      <Captions />
-      <Audio src={staticFile("explainer/narration.mp3")} />
-      <Audio src={staticFile("explainer/music.mp3")} volume={musicVolume} />
-    </AbsoluteFill>
+    <LangContext.Provider value={lang}>
+      <AbsoluteFill>
+        <Background />
+        {seq("intro", Intro)}
+        {seq("step1", Step1)}
+        {seq("step2", Step2)}
+        {seq("step3", Step3)}
+        {seq("step4", Step4)}
+        {seq("outro", Outro)}
+        <Captions />
+        <Audio src={staticFile(STRINGS[lang].narration)} />
+        <Audio src={staticFile("explainer/music.mp3")} volume={musicVolume} />
+      </AbsoluteFill>
+    </LangContext.Provider>
   );
 };
 
 export const ExplainerWideComposition: React.FC = () => (
-  <Composition id="ExplainerWide" component={ExplainerWide} durationInFrames={DURATION} fps={FPS} width={W} height={H} />
+  <>
+    <Composition
+      id="ExplainerWide"
+      component={ExplainerWide}
+      defaultProps={{ lang: "he" as Lang }}
+      durationInFrames={DURATION}
+      fps={FPS}
+      width={W}
+      height={H}
+    />
+    <Composition
+      id="ExplainerWideEn"
+      component={ExplainerWide}
+      defaultProps={{ lang: "en" as Lang }}
+      durationInFrames={DURATION}
+      fps={FPS}
+      width={W}
+      height={H}
+    />
+  </>
 );
