@@ -56,12 +56,13 @@ export const Background: React.FC = () => {
             position: "absolute",
             left: `${o.x + Math.sin(frame * 0.01 + i) * 8}%`,
             top: `${o.y + Math.cos(frame * 0.013 + i * 2) * 6}%`,
-            width: o.r,
-            height: o.r,
+            // Soft radial gradient instead of filter: blur(200px). The huge
+            // blur made Chromium drop/garble occasional frames while rendering.
+            width: o.r + 900,
+            height: o.r + 900,
             borderRadius: "50%",
-            background: o.c,
-            filter: "blur(200px)",
-            opacity: 0.28,
+            background: `radial-gradient(circle closest-side, ${o.c}cc 0%, ${o.c}88 25%, ${o.c}33 55%, transparent 100%)`,
+            opacity: 0.34,
             transform: "translate(-50%,-50%)",
           }}
         />
@@ -440,7 +441,13 @@ const Step3: React.FC = () => {
     [0, 1, 1, 0],
     { ...clamp, easing: ease },
   );
-  const show = interpolate(frame, [s(0.6), s(1.4)], [0, 1], clamp);
+  // Fade the white panel out gently before the scene ends (no white flash on the cut)
+  const show = interpolate(
+    frame,
+    [s(0.6), s(1.4), s(7.0), s(7.9)],
+    [0, 1, 1, 0],
+    clamp,
+  );
   const W = 152 * 3;
   const H = 162 * 3;
   const layer = (

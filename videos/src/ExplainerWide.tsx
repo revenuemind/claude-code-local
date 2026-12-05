@@ -463,7 +463,13 @@ const Step3: React.FC = () => {
     [0, 1, 1, 0],
     { ...clamp, easing: ease },
   );
-  const show = interpolate(frame, [s(0.6), s(1.4)], [0, 1], clamp);
+  // Fade the white panel out gently before the scene ends (no white flash on the cut)
+  const show = interpolate(
+    frame,
+    [s(0.6), s(1.4), s(7.0), s(7.9)],
+    [0, 1, 1, 0],
+    clamp,
+  );
   const LW = 152 * 2.4;
   const LH = 162 * 2.4;
   const PANEL_H = 790;
