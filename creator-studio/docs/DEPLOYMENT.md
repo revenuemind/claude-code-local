@@ -29,7 +29,7 @@ Single-node deployments can keep the embedded database, but PostgreSQL is recomm
 2. Run migrations once per release: `npm run db:migrate`.
 3. Web nodes: `RUN_WORKER_IN_PROCESS=false npm start` (stateless; put them behind a load balancer with TLS).
 4. Worker nodes: `npm run worker` (each needs FFmpeg; CPU-bound; scale by job volume). Workers coordinate through PostgreSQL row locks.
-5. Storage: `STORAGE_DRIVER=s3` with a bucket shared by web and worker nodes (and `npm i @aws-sdk/client-s3`).
+5. Storage: `STORAGE_DRIVER=s3` with a bucket shared by web and worker nodes (`@aws-sdk/client-s3` is already a dependency). Set `S3_BUCKET`, plus `S3_ENDPOINT`/`S3_REGION` for R2 or MinIO.
 6. Set `APP_ENCRYPTION_KEY` (identical on all nodes) and `APP_PUBLIC_URL`, plus OAuth app credentials for the publishing platforms you enable.
 7. The in-memory rate limiter is per process: for multi-node deployments, enforce limits at the load balancer as well, or back the limiter with Redis.
 
