@@ -82,7 +82,8 @@ const script = forShort(async (ctx, s, work) => {
   const lostVoice = saidChanged && !!s.voiceAssetId && s.inputKind !== 'recording';
   await patchShort(ctx.db, s.id, { script: next, title: next.title, status: 'script_review', stage: null, progress: 0, error: null, ...(lostVoice ? { voiceAssetId: null, voiceWords: null, quotes: s.quotes.filter((q) => (q as { kind?: string }).kind !== 'voice') } : {}) });
   // A fix to a finished video goes straight on to a new version, unless the words changed and need a new voice.
-  if (rebuild && !lostVoice) await advance(ctx.db, actorOf(ctx), s.id);
+  // A daily video goes on by itself until it is finished, or until it needs a recording.
+  if ((rebuild && !lostVoice) || (s.daily && !before)) await advance(ctx.db, actorOf(ctx), s.id);
   return { scenes: next.scenes.length };
 });
 

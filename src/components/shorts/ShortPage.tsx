@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cx, Progress, Tabs } from '@/components/ui';
 import { apiFetch, assetUrl } from '@/lib/client/api';
 import type { Script } from '@/lib/rm/types';
+import { dailyDict } from '@/components/daily/dict';
 import { ShortPublish } from '@/components/calendar/ShortPublish';
 import { fill } from './dict';
 import { act, Busy, CopyButton, isBusy, LiveShot, type LiveView, Recorder, UploadButton, usePoll, useRm, useRun, type Short } from './lib';
 import { saidIn, ScriptEditor, scriptSeconds, scriptWords } from './ScriptEditor';
 
 export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short; usedToday: number; dailyCredits: number }) {
-  const { d } = useRm(); const { busy, run } = useRun();
+  const { d, locale } = useRm(); const { busy, run } = useRun();
   const [s, setS] = useState(initial); const [draft, setDraft] = useState<Script | null>(null); const [editing, setEditing] = useState(false);
   const [live, setLive] = useState<LiveView | null>(null);
   const dirty = !!draft && !!s.script && JSON.stringify(draft) !== JSON.stringify(s.script);
@@ -50,6 +51,8 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
             {s.status === 'approved' && <Panel tone="ok"><p className="text-sm">{d.review.approved} <bdi className="font-semibold">{s.approvedFolder}</bdi></p>
               <button className="btn btn-ghost btn-sm mt-3" disabled={!!busy} onClick={() => go('reopen')}>{d.review.back}</button></Panel>}
             {s.status === 'review' && <Fix busy={busy} label={d.review.fix} button={d.review.fixGo} onGo={(note) => go('revise', { note })} />}
+            {s.status === 'review' && !!s.script?.warnings.length && <Panel tone="warn"><h2 className="text-sm font-semibold text-warn">{d.script.warnings}</h2><Notes items={s.script.warnings} /></Panel>}
+            {s.status === 'review' && s.voiceMode === 'none' && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => step('voice', async () => { await act(s.id, 'attach', { voiceMode: 'recording' }); return act(s.id, 'advance'); })}><Busy on={busy === 'voice'}>{dailyDict(locale).addVoice}</Busy></button>}
             <Qa s={s} />
             {s.script && <Posts script={s.script} />}
             {s.status === 'review' && <Avatar s={s} busy={busy} step={step} go={go} used={usedToday} cap={dailyCredits} />}

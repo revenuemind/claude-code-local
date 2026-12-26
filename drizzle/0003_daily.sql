@@ -1,0 +1,1 @@
+ALTER TABLE "rm_shorts" ADD COLUMN "daily" jsonb;

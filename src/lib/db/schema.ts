@@ -381,6 +381,7 @@ export const rmShorts = pgTable('rm_shorts', {
   versions: jsonb('versions').$type<Array<{ videoAssetId: string; at: string; note?: string }>>().notNull().default([]),
   notes: jsonb('notes').$type<Array<{ at: string; text: string }>>().notNull().default([]),
   exportDir: text('export_dir'),
+  daily: jsonb('daily').$type<Record<string, unknown>>(), // set when the daily run made it, see lib/rm/daily.ts
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

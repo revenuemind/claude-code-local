@@ -13,4 +13,5 @@ export async function register() {
   if (!process.env.DATABASE_URL) { const { clearDeadWork } = await import('./lib/rm/live'); try { clearDeadWork(); } catch { /* cleaning can wait */ } }
   if (!process.env.DATABASE_URL) { const { recoverShorts } = await import('./lib/rm/service'); await recoverShorts(db).catch((e) => console.error('[shorts] recovery', e)); }
   startWorker(db);
+  const { startDaily } = await import('./lib/rm/daily'); startDaily(db);
 }

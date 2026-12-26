@@ -12,7 +12,7 @@ import { rmDict } from './shorts/dict';
 export interface ShellActor { name: string; email: string; orgName: string; orgId: string; role: string; isPlatformAdmin: boolean }
 
 /** The short-video studio is the product; the full editor and its libraries stay one level down. */
-const MAIN = [{ href: '/shorts', key: 'shorts' }, { href: '/shorts/new', key: 'make' }, { href: '/calendar', key: 'calendar' }, { href: '/brands', key: 'clients' }, { href: '/engines', key: 'engines' }, { href: '/shorts/settings', key: 'settings' }] as const;
+const MAIN = [{ href: '/shorts', key: 'shorts' }, { href: '/shorts/new', key: 'make' }, { href: '/daily', key: 'daily' }, { href: '/calendar', key: 'calendar' }, { href: '/brands', key: 'clients' }, { href: '/engines', key: 'engines' }, { href: '/shorts/settings', key: 'settings' }] as const;
 const NAV: Array<{ href: string; key: string; icon: string; admin?: boolean }> = [
   { href: '/dashboard', key: 'nav.dashboard', icon: '◧' },
   { href: '/projects', key: 'nav.projects', icon: '▤' },
@@ -90,10 +90,10 @@ export function Shell({ actor, children }: { actor: ShellActor; children: ReactN
           <span className="ms-auto"><ThemeButton compact /></span>
         </header>
         <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-24 pt-6 md:px-8 md:pt-8 lg:pb-8">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
-          {([['/shorts', d.nav.shorts], ['/shorts/new', d.nav.make], ['/calendar', d.nav.calendarShort], ['/shorts/settings', d.nav.settings]] as const).map(([href, label]) => (
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
+          {([['/shorts', d.nav.shorts], ['/daily', d.nav.dailyShort], ['/shorts/new', d.nav.makeShort], ['/calendar', d.nav.calendarShort], ['/shorts/settings', d.nav.settings]] as const).map(([href, label]) => (
             <Link key={href} href={href} aria-current={on(href) ? 'page' : undefined} className={cx('relative grid h-[4.5rem] place-items-center text-sm font-semibold', href === '/shorts/new' ? 'text-accent-2' : on(href) ? 'text-ink' : 'text-mute')}>
-              {on(href) && <span className="absolute inset-x-5 top-0 h-0.5 bg-gradient-to-r from-transparent via-accent-2 to-transparent" aria-hidden />}{label}
+              {on(href) && <span className="absolute inset-x-3 top-0 h-0.5 bg-gradient-to-r from-transparent via-accent-2 to-transparent" aria-hidden />}{label}
             </Link>
           ))}
         </nav>

@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1.2. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
+Version 1.3. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -89,6 +89,12 @@ The owner's own steps, not the installer's: install Tailscale on the computer (`
 Nothing leaves the computer until the owner turns posting on in the calendar, and it is off after every install and every update from an older version. **Never turn it on, connect a network, or press "post now" while installing or testing.** To try it, add a practice account on the networks screen: it goes through every step and sends nothing.
 
 The computer has to be on and online at posting time. A video that is up to an hour late goes out when the computer is back. Anything later waits for the owner. Windows sleep counts as off.
+
+## Daily videos
+
+The first morning after this version is installed, at 05:00, the studio starts to prepare three videos and leaves them on the "Daily videos" page for the owner's yes. It is on by default, because the owner asked for it. One video at a time, on the owner's Claude plan, no credits, and nothing is published. If the computer was off at 05:00, it starts when the computer is on, until 21:00. It stops by itself when less than 1.5 GB is free, when Claude is signed out or at its limit, and when six videos already wait.
+
+To see it work with the real Claude right after installing: open `http://localhost:3090/daily` and press "Make them now". The page shows what it is doing. Approve, schedule and turn down nothing there: those presses are the owner's.
 
 ## Updating
 

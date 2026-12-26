@@ -7,7 +7,7 @@ import type { LiveView } from '@/lib/rm/live';
 import type { QaCheck, Quote, Script } from '@/lib/rm/types';
 import { errorText, rmDict } from './dict';
 
-export interface ShortItem { id: string; title: string; status: string; stage: string | null; progress: number; error: string | null; thumbAssetId: string | null; videoAssetId: string | null; language: string; inputKind: string; updatedAt: string; approvedAt: string | null; shot?: number | null }
+export interface ShortItem { id: string; title: string; status: string; stage: string | null; progress: number; error: string | null; thumbAssetId: string | null; videoAssetId: string | null; language: string; inputKind: string; updatedAt: string; approvedAt: string | null; shot?: number | null; daily?: { day: string; why: string; own: boolean } | null }
 export interface Short extends ShortItem {
   inputText: string; seconds: number; writer: string; template: string; voiceMode: string; voiceAssetId: string | null; presenterAssetId: string | null; presenterFaceY: number; music: string; imageAssetIds: string[];
   script: Script | null; timing: { source: string; match?: number; durationMs: number } | null; quotes: Quote[]; avatarOrder: { pieces: Array<{ assetId: string; seconds: number }>; prompt: string; quality: string; image: string } | null;

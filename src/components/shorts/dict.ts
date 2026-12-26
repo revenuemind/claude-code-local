@@ -3,7 +3,7 @@ import type { Locale } from '@/lib/i18n/config';
 
 const he = {
   brand: 'Revenue Mind Video Studio',
-  nav: { shorts: 'הסרטונים', make: 'סרטון חדש', calendar: 'יומן פרסום', calendarShort: 'יומן', settings: 'הגדרות', clients: 'לקוחות', engines: 'חיבור מנועים', more: 'כלים נוספים' },
+  nav: { shorts: 'הסרטונים', make: 'סרטון חדש', daily: 'סרטונים יומיים', dailyShort: 'יומיים', makeShort: 'חדש', calendar: 'יומן פרסום', calendarShort: 'יומן', settings: 'הגדרות', clients: 'לקוחות', engines: 'חיבור מנועים', more: 'כלים נוספים' },
   home: {
     ask: 'על מה הסרטון הבא?', askPh: 'למשל: למה לקוח שלא קיבל תשובה תוך שעה כבר אצל המתחרה', go: 'להמשיך', rec: 'יש לי הקלטה', script: 'יש לי תסריט',
     waiting: 'מחכים לך', working: 'בהכנה', done: 'מאושרים', aside: 'בצד', empty: 'עוד אין סרטונים. כותבים נושא למעלה, והתסריט חוזר לאישור לפני שבונים משהו.', nothing: 'שום דבר לא מחכה לך כרגע.',
@@ -63,7 +63,7 @@ export type RmDict = typeof he;
 
 const en: RmDict = {
   brand: 'Revenue Mind Video Studio',
-  nav: { shorts: 'Videos', make: 'New video', calendar: 'Posting calendar', calendarShort: 'Calendar', settings: 'Settings', clients: 'Clients', engines: 'Engine keys', more: 'More tools' },
+  nav: { shorts: 'Videos', make: 'New video', daily: 'Daily videos', dailyShort: 'Daily', makeShort: 'New', calendar: 'Posting calendar', calendarShort: 'Calendar', settings: 'Settings', clients: 'Clients', engines: 'Engine keys', more: 'More tools' },
   home: {
     ask: 'What is the next video about?', askPh: 'For example: why a lead who waits an hour is already talking to someone else', go: 'Continue', rec: 'I have a recording', script: 'I have a script',
     waiting: 'Waiting for you', working: 'In progress', done: 'Approved', aside: 'Set aside', empty: 'No videos yet. Write a topic above. The script comes back for approval before anything is built.', nothing: 'Nothing is waiting for you right now.',

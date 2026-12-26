@@ -4,16 +4,20 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { cx, Progress } from '@/components/ui';
 import { apiFetch } from '@/lib/client/api';
+import { dailyDict } from '@/components/daily/dict';
+import { fill } from './dict';
 import { Frame, isBusy, LiveShot, usePoll, useRm, type ShortItem } from './lib';
 
 const WAITING = ['review', 'script_review', 'needs_voice', 'needs_cost', 'failed'];
 
 export function ShortsHome({ initial }: { initial: ShortItem[] }) {
-  const { d, date } = useRm(); const router = useRouter();
+  const { d, date, locale } = useRm(); const router = useRouter();
   const [items, setItems] = useState(initial); const [text, setText] = useState('');
   const working = items.filter(isBusy);
   usePoll(async () => setItems((await apiFetch<{ shorts: ShortItem[] }>('/api/shorts')).shorts), working.length ? 2500 : 12_000);
-  const waiting = items.filter((s) => WAITING.includes(s.status)).sort((a, b) => WAITING.indexOf(a.status) - WAITING.indexOf(b.status));
+  const inDaily = (s: ShortItem) => !!s.daily && ['review', 'needs_voice', 'script_review'].includes(s.status); // these have a page of their own
+  const waiting = items.filter((s) => WAITING.includes(s.status) && !inDaily(s)).sort((a, b) => WAITING.indexOf(a.status) - WAITING.indexOf(b.status));
+  const w = dailyDict(locale); const fresh = items.filter(inDaily).length;
   const done = items.filter((s) => s.status === 'approved'); const aside = items.filter((s) => s.status === 'canceled');
   const go = (kind: string) => router.push(`/shorts/new?kind=${kind}${text.trim() ? `&text=${encodeURIComponent(text.trim().slice(0, 1500))}` : ''}`);
 
@@ -28,6 +32,8 @@ export function ShortsHome({ initial }: { initial: ShortItem[] }) {
           <button type="button" className="btn btn-ghost btn-lg" onClick={() => go('script')}>{d.home.script}</button>
         </div>
       </form>
+
+      {fresh > 0 && <Link href="/daily" className="flex items-center justify-between gap-3 rounded-2xl bg-accent/15 px-4 py-3.5 font-semibold ring-1 ring-accent/40 transition-colors hover:bg-accent/25"><span>{fresh === 1 ? w.homeOne : fill(w.home, { n: fresh })}</span><span aria-hidden className="rtl:rotate-180">→</span></Link>}
 
       {items.length === 0 ? <p className="max-w-lg text-ink-2">{d.home.empty}</p> : (
         <>

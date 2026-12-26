@@ -48,7 +48,7 @@ export async function getShort(db: DB, orgId: string, id: string): Promise<Short
 }
 export async function listShorts(db: DB, actor: Actor) {
   assertCan(actor, 'project.read');
-  return db.select({ id: rmShorts.id, title: rmShorts.title, status: rmShorts.status, stage: rmShorts.stage, progress: rmShorts.progress, error: rmShorts.error, thumbAssetId: rmShorts.thumbAssetId, videoAssetId: rmShorts.videoAssetId, language: rmShorts.language, inputKind: rmShorts.inputKind, updatedAt: rmShorts.updatedAt, approvedAt: rmShorts.approvedAt })
+  return db.select({ id: rmShorts.id, title: rmShorts.title, status: rmShorts.status, stage: rmShorts.stage, progress: rmShorts.progress, error: rmShorts.error, thumbAssetId: rmShorts.thumbAssetId, videoAssetId: rmShorts.videoAssetId, language: rmShorts.language, inputKind: rmShorts.inputKind, updatedAt: rmShorts.updatedAt, approvedAt: rmShorts.approvedAt, daily: rmShorts.daily })
     .from(rmShorts).where(eq(rmShorts.orgId, actor.orgId)).orderBy(desc(rmShorts.updatedAt)).limit(300);
 }
 export async function patchShort(db: DB, id: string, patch: Partial<typeof rmShorts.$inferInsert>) {
@@ -57,7 +57,7 @@ export async function patchShort(db: DB, id: string, patch: Partial<typeof rmSho
 }
 async function start(db: DB, actor: Actor, s: ShortRow, type: JobType, status: ShortStatus, payload: Record<string, unknown> = {}, patch: Partial<typeof rmShorts.$inferInsert> = {}) {
   await stopJob(db, s);
-  const job = await enqueue(db, { orgId: s.orgId, type, payload: { shortId: s.id, ...payload }, createdBy: actor.userId, maxAttempts: 1, priority: type === 'short.build' ? 2 : 4 });
+  const job = await enqueue(db, { orgId: s.orgId, type, payload: { shortId: s.id, ...payload }, createdBy: actor.userId, maxAttempts: 1, priority: (type === 'short.build' ? 2 : 4) - (s.daily ? 3 : 0) });
   return patchShort(db, s.id, { status, stage: 'queued', progress: 0, error: null, jobId: job.id, ...patch });
 }
 async function stopJob(db: DB, s: ShortRow) {
@@ -69,7 +69,7 @@ async function kindOf(db: DB, orgId: string, id: string, kinds: string[], what: 
   return a;
 }
 
-export async function createShort(db: DB, actor: Actor, input: unknown): Promise<ShortRow> {
+export async function createShort(db: DB, actor: Actor, input: unknown, daily: object | null = null): Promise<ShortRow> {
   assertCan(actor, 'generate');
   const d = createSchema.parse(input);
   if (d.kind !== 'recording' && d.text.length < 3) throw badRequest('Write a topic or a script first');
@@ -83,7 +83,7 @@ export async function createShort(db: DB, actor: Actor, input: unknown): Promise
   const presenter = d.presenterAssetId;
   const [row] = await db.insert(rmShorts).values({
     orgId: actor.orgId, createdBy: actor.userId, status: 'writing', title: (d.text || 'הקלטה').split('\n')[0].slice(0, 80), inputKind: d.kind, inputText: d.text, language: d.language, seconds: d.seconds, writer: d.writer,
-    template: presenter ? TEMPLATES[1] : TEMPLATES[0], voiceMode: d.kind === 'recording' ? 'recording' : d.voiceMode, voiceAssetId: d.voiceAssetId, presenterAssetId: presenter, presenterFaceY: settings.presenterFaceY, brandId: d.brandId, music: d.music, imageAssetIds: d.imageAssetIds,
+    template: presenter ? TEMPLATES[1] : TEMPLATES[0], voiceMode: d.kind === 'recording' ? 'recording' : d.voiceMode, voiceAssetId: d.voiceAssetId, presenterAssetId: presenter, presenterFaceY: settings.presenterFaceY, brandId: d.brandId, music: d.music, imageAssetIds: d.imageAssetIds, daily: daily as Record<string, unknown> | null,
   }).returning();
   await audit(db, actor, 'short.create', { type: 'short', id: row.id }, { kind: d.kind });
   if (d.writer === 'offline') {
