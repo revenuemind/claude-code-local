@@ -63,7 +63,17 @@ export async function buildShort(o: BuildInput): Promise<BuildResult> {
     musicVolume = o.music.volume ?? (voice ? 0.13 : 0.5);
   }
   const project = path.join(o.work, 'project');
-  const presenter = o.presenter ? { file: o.presenter.file, durationMs: await durationMs(o.presenter.file), faceY: o.presenter.faceY ?? 420, strip: o.presenter.strip ?? '#d9d9e1' } : null;
+  let presenter: { file: string; durationMs: number; faceY: number; strip: string } | null = null;
+  if (o.presenter) {
+    presenter = { file: o.presenter.file, durationMs: await durationMs(o.presenter.file), faceY: o.presenter.faceY ?? 420, strip: o.presenter.strip ?? '#d9d9e1' };
+    // A clip that ends a moment before the video holds its last frame instead of disappearing.
+    const short = timing.durationMs - presenter.durationMs;
+    if (short > 0 && short <= 2_000) {
+      const held = path.join(o.work, 'presenter.mp4');
+      await run(FFMPEG, ['-y', '-v', 'error', '-i', presenter.file, '-an', '-vf', `fps=30,tpad=stop_mode=clone:stop_duration=${((short + 200) / 1000).toFixed(2)}`, '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', '-pix_fmt', 'yuv420p', held], { timeoutMs: 600_000, signal: o.signal });
+      presenter = { ...presenter, file: held, durationMs: await durationMs(held) };
+    }
+  }
   const { captions } = composeProject({ dir: project, script: o.script, timing, template: o.template, language: o.language, voice, music, musicVolume, effects: o.effects, level, presenter, logo: o.logo, images: o.images });
 
   let layout: Awaited<ReturnType<typeof checkProject>> | null = null;

@@ -79,8 +79,8 @@ export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: Sfx
     const p = o.presenter!;
     const file = put(p.file, 'presenter');
     const d = Math.min(D, p.durationMs / 1000);
-    // The face sits 400 px below the top of the stage, wherever it is in the source clip.
-    const top = Math.max(910 - 1920, Math.min(40, 400 - p.faceY));
+    // The face sits 465 px below the top of the stage, wherever it is in the source clip.
+    const top = Math.max(910 - 1920, Math.min(120, 465 - p.faceY));
     return `<div id="stage" class="clip" data-start="0" data-duration="${r(d)}" data-track-index="0" style="background:${esc(p.strip)}"></div><video id="presenter" class="clip" src="${file}" data-start="0" data-duration="${r(d)}" data-track-index="0" muted playsinline style="top:${1010 + top}px;z-index:3;clip-path:inset(${Math.max(0, -top)}px 0 0 0)"></video><div id="seam" class="clip" data-start="0" data-duration="${r(D)}" data-track-index="0"></div>`;
   })() : '';
   // The sphere fills the lower part when there is no presenter, and takes over when a short presenter clip ends.

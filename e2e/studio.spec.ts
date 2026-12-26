@@ -107,6 +107,8 @@ test.describe.serial('AI Creator Studio', () => {
 
   test('interface languages: RTL for Hebrew and Arabic, LTR for Russian and Amharic', async ({ page }) => {
     await register(page, 'Polyglot');
+    // The full editor's pages sit under "More tools", which is open on those pages.
+    await page.goto('/templates');
     for (const [locale, dir, nav] of [['he', 'rtl', 'תבניות'], ['ar', 'rtl', 'القوالب'], ['ru', 'ltr', 'Шаблоны'], ['am', 'ltr', 'አብነቶች']] as const) {
       await page.selectOption('[data-testid=language-switcher] >> nth=0', locale);
       await expect(page.locator('html')).toHaveAttribute('dir', dir);
@@ -121,13 +123,13 @@ test.describe.serial('AI Creator Studio', () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
     const page = await ctx.newPage();
     await register(page, 'Mobile User');
-    for (const p of ['/dashboard', '/templates', '/engines', '/projects/new?template=viral-hook']) {
+    for (const p of ['/shorts', '/shorts/new', '/shorts/settings', '/dashboard', '/templates', '/engines', '/projects/new?template=viral-hook']) {
       await page.goto(p);
       await page.waitForLoadState('networkidle');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(0);
     }
     await page.getByRole('button', { name: 'Menu' }).click();
-    await page.getByRole('link', { name: 'Brands' }).last().click();
+    await page.getByRole('link', { name: 'Clients' }).last().click();
     await page.waitForURL('**/brands');
     await ctx.close();
   });
