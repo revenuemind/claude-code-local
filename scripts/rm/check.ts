@@ -7,7 +7,7 @@ import { buildShort } from '../../src/lib/rm/pipeline';
 import { pythonPath } from '../../src/lib/rm/transcribe';
 import { scriptSchema } from '../../src/lib/rm/types';
 
-const NAMES = { node: 'Node', ffmpeg: 'FFmpeg', browser: 'Frame browser', claude: 'Claude Code (writer)', speech: 'Speech recognition', disk: 'Free disk space', phone: 'Phone access (Tailscale)' };
+const NAMES = { node: 'Node', ffmpeg: 'FFmpeg', browser: 'Frame browser', claude: 'Claude Code (writer)', speech: 'Speech recognition', voice: 'Narration voice (npm run rm:voice)', disk: 'Free disk space', phone: 'Phone access (Tailscale)' };
 async function main() {
   const parts = await inspect();
   for (const p of parts) console.log(`${p.ok ? 'OK     ' : p.need === 'must' ? 'MISSING' : 'later  '} ${NAMES[p.id]}${p.detail ? `: ${p.detail}` : ''}`);

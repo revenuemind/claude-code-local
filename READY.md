@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1.3. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
+Version 1.4. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -18,6 +18,7 @@ Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder 
 | HyperFrames 0.10.75 and its Chrome | set by the app | 0.3 GB |
 | faster-whisper 1.2.1, ctranslate2 4.9.5, av 15.1.0 (not 16 or newer) | `rm/python/requirements.txt` | 0.4 GB |
 | nvidia-cublas-cu12 12.8.4.1, nvidia-cudnn-cu12 9.10.2.21 (only with an NVIDIA card) | `rm/python/requirements-gpu.txt` | 1.6 GB |
+| Narration voice, optional: BlueV3 (`rm\python\requirements-voice.txt`) | `npm run rm:voice`, Python 3.12 or 3.13 | 1 GB |
 | Hebrew speech model `ivrit-ai/whisper-large-v3-turbo-ct2` | downloaded in step 3 into `data\models` | 1.6 GB |
 
 With little free space the installer leaves out the graphics card files first and says so. If it stops for space, delete nothing: report it.
@@ -92,9 +93,25 @@ The computer has to be on and online at posting time. A video that is up to an h
 
 ## Daily videos
 
-The first morning after this version is installed, at 05:00, the studio starts to prepare three videos and leaves them on the "Daily videos" page for the owner's yes. It is on by default, because the owner asked for it. One video at a time, on the owner's Claude plan, no credits, and nothing is published. If the computer was off at 05:00, it starts when the computer is on, until 21:00. It stops by itself when less than 1.5 GB is free, when Claude is signed out or at its limit, and when six videos already wait.
+The first morning after this version is installed, at 05:00, the studio starts to prepare three videos and leaves them on the "Daily videos" page for the owner's yes. It is on by default, because the owner asked for it. The videos come with narration, so **until the voice below is installed the run waits for it and says so on the page**. It looks again every ten minutes. The owner can choose "no voice" there instead. One video at a time, on the owner's Claude plan, no credits, and nothing is published. If the computer was off at 05:00, it starts when the computer is on, until 21:00. It stops by itself when less than 1.5 GB is free, when Claude is signed out or at its limit, and when six videos already wait.
 
 To see it work with the real Claude right after installing: open `http://localhost:3090/daily` and press "Make them now". The page shows what it is doing. Approve, schedule and turn down nothing there: those presses are the owner's.
+
+## The narration voice
+
+It reads the scripts in Hebrew, on this computer, with no credits and no account. **Install it only after the owner said yes to it**, because it downloads about 1 GB and has a licence of its own:
+
+```powershell
+npm run rm:voice
+```
+
+It needs 2.5 GB free and Python 3.12 or 3.13. It has its own folder (`.venv-voice`) and does not touch the speech recognition. It checks every file it downloads, then reads a test sentence into `data\voice-test.wav`. It was tested on Linux with a stand-in voice only, so please report: does the test sentence play, is the Hebrew clear, and how many seconds the last lines say it took.
+
+After it: `npm run rm:stop` and `npm run rm:open`, then Settings in the studio, "Studio voice". There are 15 voices, each with a button to hear it. Choosing one is the owner's.
+
+- Licences: the program and the Hebrew reading rules are MIT and Apache 2.0. The voice model is under BigScience OpenRAIL-M: business use is allowed, and what it makes has to say that it was made by AI. The studio does that by itself, in the video ("קול AI") and under the post. The voices are based on LibriTTS-R, CC BY 4.0.
+- To use another program that already runs on this computer, such as VoiceStudio: Settings, "Another voice program on this computer". It has to be open while videos are made. The default voice of VoiceStudio is licensed for non-commercial use, so business videos need another engine in it.
+- To remove it: `npm run rm:voice -- --remove`.
 
 ## Updating
 

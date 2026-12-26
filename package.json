@@ -25,6 +25,7 @@
     "rm:setup": "node scripts/rm/setup.mjs",
     "rm:open": "node scripts/rm/open.mjs",
     "rm:service": "node scripts/rm/service.mjs",
+    "rm:voice": "node scripts/rm/voice.mjs",
     "rm:stop": "node scripts/rm/service.mjs --stop",
     "rm:check": "tsx --env-file-if-exists=.env.local scripts/rm/check.ts"
   },

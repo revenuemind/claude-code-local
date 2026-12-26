@@ -19,6 +19,7 @@ import { advance, getShort, patchShort, type ShortRow } from './service';
 import { getSettings } from './settings';
 import { pythonPath, transcribe } from './transcribe';
 import { narrationOf, scriptSchema, type TemplateId, type Word } from './types';
+import { checkVoice, narrate, voiceWarnings, withVoiceNote } from './voice';
 import { reviseScript, writeScript } from './writer';
 
 type Handler = (ctx: JobContext) => Promise<Record<string, unknown>>;
@@ -80,10 +81,11 @@ const script = forShort(async (ctx, s, work) => {
   if (ctx.signal.aborted) throw new Error('canceled');
   const saidChanged = !!before && narrationOf(before) !== narrationOf(next);
   const lostVoice = saidChanged && !!s.voiceAssetId && s.inputKind !== 'recording';
+  const keepsGoing = !lostVoice || s.voiceMode === 'auto'; // the free voice just reads the new words
   await patchShort(ctx.db, s.id, { script: next, title: next.title, status: 'script_review', stage: null, progress: 0, error: null, ...(lostVoice ? { voiceAssetId: null, voiceWords: null, quotes: s.quotes.filter((q) => (q as { kind?: string }).kind !== 'voice') } : {}) });
   // A fix to a finished video goes straight on to a new version, unless the words changed and need a new voice.
   // A daily video goes on by itself until it is finished, or until it needs a recording.
-  if ((rebuild && !lostVoice) || (s.daily && !before)) await advance(ctx.db, actorOf(ctx), s.id);
+  if ((rebuild && keepsGoing) || (s.daily && !before)) await advance(ctx.db, actorOf(ctx), s.id);
   return { scenes: next.scenes.length };
 });
 
@@ -94,7 +96,8 @@ const build = forShort(async (ctx, s, work) => {
   try {
     await previous; // one render at a time; the queue shows the next one as waiting
     if (ctx.signal.aborted) throw new Error('canceled');
-    const sc = scriptSchema.parse(s.script);
+    const own = s.voiceMode === 'auto'; const plain = withVoiceNote(scriptSchema.parse(s.script), s.language as 'he', own);
+    const sc = own ? plain : { ...plain, warnings: voiceWarnings(plain.warnings, null) };
     const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null;
     const ids = new Set(sc.scenes.flatMap((x) => (x.visual.type === 'media' ? [x.visual.assetId] : [])));
     const images: Record<string, string> = {};
@@ -104,7 +107,7 @@ const build = forShort(async (ctx, s, work) => {
     setLive(s.id, { file: livePicture, scenes: sc.scenes.map((x) => ({ heading: x.heading, text: x.narration })) });
     const r = await buildShort({
       script: sc, language: s.language as 'he', template: s.template as TemplateId, work, signal: ctx.signal,
-      voice: s.voiceMode !== 'none' && s.voiceAssetId ? { file: await localFile(ctx, s.voiceAssetId), words: (s.voiceWords as Word[] | null) ?? undefined } : null,
+      voice: s.voiceMode !== 'none' && s.voiceAssetId ? { file: await localFile(ctx, s.voiceAssetId), words: (s.voiceWords as Word[] | null) ?? undefined, ai: own || s.voiceMode === 'elevenlabs' } : null,
       presenter: s.presenterAssetId ? { file: await localFile(ctx, s.presenterAssetId), faceY: s.presenterFaceY } : null,
       music: s.music === 'none' ? null : { mood: s.music as 'inspiring', seed: parseInt(s.id.slice(0, 6), 16) || 1 },
       logo: brand?.logoAssetId ? await localFile(ctx, brand.logoAssetId).catch(() => null) : null, images,
@@ -119,7 +122,7 @@ const build = forShort(async (ctx, s, work) => {
     const failed = r.qa.filter((c) => !c.ok && c.level === 'error');
     await patchShort(ctx.db, s.id, {
       status: failed.length ? 'failed' : 'review', stage: null, progress: 1, error: failed.length ? `qa: ${failed.map((c) => `${c.id} ${c.detail ?? ''}`.trim()).join(', ')}` : null,
-      videoAssetId: video.id, thumbAssetId: thumb.id, srt: r.srt, qa: r.qa as unknown as Array<Record<string, unknown>>, timing: r.timing as unknown as Record<string, unknown>,
+      script: sc, videoAssetId: video.id, thumbAssetId: thumb.id, srt: r.srt, qa: r.qa as unknown as Array<Record<string, unknown>>, timing: r.timing as unknown as Record<string, unknown>,
       versions: [...s.versions, { videoAssetId: video.id, at: new Date().toISOString(), note: s.notes.at(-1)?.text }].slice(-12),
     });
     await recordUsage(ctx.db, { orgId: s.orgId, userId: ctx.job.createdBy, kind: 'render.seconds', quantity: r.timing.durationMs / 1000, jobId: ctx.job.id });
@@ -127,8 +130,24 @@ const build = forShort(async (ctx, s, work) => {
   } finally { release(); }
 });
 
+/** The free voice of this computer: reads the script, and the speech recognition listens that every word is clear. */
+async function freeVoice(ctx: JobContext, s: ShortRow, work: string) {
+  const sc = scriptSchema.parse(s.script); const language = s.language as 'he' | 'en'; setLive(s.id, { scenes: sc.scenes.map((x) => ({ heading: x.heading, text: x.narration })) });
+  await patchShort(ctx.db, s.id, { stage: 'speaking', progress: 0.02 });
+  const said = await narrate(sc, { settings: await getSettings(ctx.db, s.orgId), language, work, signal: ctx.signal });
+  if (ctx.signal.aborted) throw new Error('canceled');
+  await patchShort(ctx.db, s.id, { stage: 'listening', progress: 0.08 }); await ctx.progress(0.08);
+  const heard = pythonPath() ? await transcribe(said.file, language, ctx.signal).catch((e: Error) => { if (ctx.signal.aborted) throw e; console.warn('[rm] the voice was not checked:', e.message.slice(0, 300)); return null; }) : null;
+  const r = heard ? checkVoice(sc, said.words, heard.words) : null;
+  const a = await createAssetFromFile(ctx.db, { orgId: s.orgId, createdBy: ctx.job.createdBy, source: 'generated', name: `voice-${s.id.slice(0, 8)}.wav`, filePath: said.file, mimeType: 'audio/wav', kind: 'audio', meta: { shortId: s.id } });
+  await patchShort(ctx.db, s.id, { voiceAssetId: a.id, voiceWords: r?.words ?? said.words, script: { ...sc, warnings: voiceWarnings(sc.warnings, r) }, status: 'script_review' });
+  await advance(ctx.db, actorOf(ctx), s.id);
+  return { voiceAssetId: a.id, match: r?.match ?? null };
+}
+
 /** ElevenLabs narration. Runs only after its quote was approved. */
-const voice = forShort(async (ctx, s) => {
+const voice = forShort(async (ctx, s, work) => {
+  if (s.voiceMode === 'auto') return freeVoice(ctx, s, work);
   const q = (s.quotes as Array<{ kind: string; status: string }>).find((x) => x.kind === 'voice');
   if (q?.status !== 'approved') throw new Error('cost: this voice was not approved');
   const st = await getSettings(ctx.db, s.orgId);

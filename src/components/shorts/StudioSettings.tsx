@@ -5,6 +5,7 @@ import { apiFetch } from '@/lib/client/api';
 import type { Part } from '@/lib/rm/doctor';
 import type { RmSettings } from '@/lib/rm/settings';
 import { Busy, useRm, useRun } from './lib';
+import { VoicePicker } from './VoicePicker';
 
 interface Phone { installed: boolean; signedIn: boolean; serving: boolean; url: string | null; link: string | null; qr: string | null }
 
@@ -27,6 +28,7 @@ export function StudioSettings({ initial, exportRoot, local }: { initial: RmSett
             <Field label={c.quality}><select className="field" value={f.avatarQuality} onChange={(e) => set('avatarQuality', e.target.value as '1080p')}><option value="1080p">1080p</option><option value="720p">720p</option></select></Field>
             <Field label={c.face} hint={c.faceHelp}><input className="field" type="number" min={100} max={1500} value={f.presenterFaceY} onChange={(e) => set('presenterFaceY', Math.round(Number(e.target.value)))} /></Field>
           </div>
+          <div id="voice" className="scroll-mt-20 border-t border-line pt-5"><VoicePicker f={f} set={set} /></div>
           <Field label={c.eleven} hint={c.elevenHelp}><input className="field" dir="ltr" maxLength={120} value={f.elevenVoiceId} onChange={(e) => set('elevenVoiceId', e.target.value)} /></Field>
           <button className="btn btn-primary btn-lg w-full sm:w-auto" disabled={!!busy}><Busy on={busy === 'save'}>{c.save}</Busy></button>
         </form>

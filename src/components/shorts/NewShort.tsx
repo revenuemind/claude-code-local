@@ -45,8 +45,8 @@ export function NewShort({ kind: k0, text: t0, brands, settings, hasClaude }: { 
       {kind !== 'recording' && (
         <fieldset>
           <legend className="label">{d.make.voice}</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {['recording', 'elevenlabs', 'none'].map((v) => (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {['recording', 'auto', 'none', 'elevenlabs'].map((v) => (
               <label key={v} className={cx('card cursor-pointer p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-2', voiceMode === v ? 'border-accent bg-panel-2' : 'text-ink-2')}>
                 <input type="radio" name="voice" className="sr-only" checked={voiceMode === v} onChange={() => setVoiceMode(v)} />
                 <span className="font-semibold text-ink">{d.make.voices[v]}</span><span className="mt-1 block text-xs text-mute">{d.make.voiceHelp[v]}</span>

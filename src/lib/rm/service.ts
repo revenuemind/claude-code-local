@@ -17,6 +17,7 @@ import { resolveCredentials } from '../services/engines';
 import { storage } from '../storage';
 import { claudePath } from './claude';
 import { getSettings } from './settings';
+import { voiceReady } from './voice';
 import { narrationOf, scriptSchema, TEMPLATES, VOICE_MODES, type Quote, type Script, type ShortStatus } from './types';
 import { offlineScript } from './writer';
 import { fromRoot } from '../root';
@@ -127,6 +128,11 @@ export async function advance(db: DB, actor: Actor, id: string): Promise<ShortRo
   if (busy(s)) return s;
   const script = asScript(s);
   if (s.voiceMode === 'recording' && !s.voiceAssetId) return patchShort(db, id, { status: 'needs_voice', error: null });
+  // The free voice needs no yes: it runs on this computer. When it is missing the short says so and can be tried again.
+  if (s.voiceMode === 'auto' && !s.voiceAssetId) {
+    if (!voiceReady(await getSettings(db, actor.orgId))) return patchShort(db, id, { status: 'failed', stage: null, progress: 0, error: 'no_voice: the narration voice is not installed on this computer' });
+    return start(db, actor, s, 'short.voice', 'building');
+  }
   if (s.voiceMode === 'elevenlabs' && !s.voiceAssetId) {
     const quotes = s.quotes as unknown as Quote[];
     const q = quotes.find((x) => x.kind === 'voice');
@@ -268,7 +274,7 @@ export async function recoverShorts(db: DB): Promise<number> {
   for (const s of rows) {
     const [job] = s.jobId ? await db.select().from(jobs).where(eq(jobs.id, s.jobId)).limit(1) : [];
     if (job?.status === 'queued') continue;
-    if (job?.status === 'running' && job.type !== 'short.voice') { await db.update(jobs).set({ status: 'queued', attempts: 0, lockedAt: null, lockedBy: null, runAt: new Date() }).where(eq(jobs.id, job.id)); await patchShort(db, s.id, { stage: 'queued', progress: 0 }); again++; continue; }
+    if (job?.status === 'running' && (job.type !== 'short.voice' || s.voiceMode === 'auto')) { await db.update(jobs).set({ status: 'queued', attempts: 0, lockedAt: null, lockedBy: null, runAt: new Date() }).where(eq(jobs.id, job.id)); await patchShort(db, s.id, { stage: 'queued', progress: 0 }); again++; continue; }
     if (job?.status === 'running') await db.update(jobs).set({ status: 'failed', finishedAt: new Date(), lockedAt: null }).where(eq(jobs.id, job.id));
     await patchShort(db, s.id, { status: 'failed', stage: null, progress: 0, error: 'failed: the studio was closed in the middle of this step' });
   }

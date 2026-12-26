@@ -10,5 +10,6 @@ next-env.d.ts
 .env.local
 coverage/
 .venv/
+.venv-voice/
 /Ready to publish/
 __pycache__/

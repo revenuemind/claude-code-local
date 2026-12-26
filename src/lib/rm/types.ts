@@ -79,7 +79,7 @@ export interface Timing {
 
 export const TEMPLATES = ['tech-story', 'tech-story-avatar'] as const;
 export type TemplateId = (typeof TEMPLATES)[number];
-export const VOICE_MODES = ['recording', 'elevenlabs', 'none'] as const;
+export const VOICE_MODES = ['auto', 'recording', 'elevenlabs', 'none'] as const;
 export type VoiceMode = (typeof VOICE_MODES)[number];
 export const STATUSES = ['writing', 'script_review', 'needs_voice', 'needs_cost', 'building', 'review', 'approved', 'canceled', 'failed'] as const;
 export type ShortStatus = (typeof STATUSES)[number];

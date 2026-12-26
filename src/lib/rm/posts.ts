@@ -255,7 +255,7 @@ export async function studioVideos(db: DB, actor: Actor) {
   const sizes = new Map((rows.length ? await db.select().from(assets).where(inArray(assets.id, rows.flatMap((r) => (r.videoAssetId ? [r.videoAssetId] : [])))) : []).map((a) => [a.id, a]));
   return rows.flatMap((s) => {
     const script = scriptSchema.safeParse(s.script).data; const a = s.videoAssetId ? sizes.get(s.videoAssetId) : null; if (!script || !a) return [];
-    return [{ shortId: s.id, videoAssetId: a.id, thumbAssetId: s.thumbAssetId, name: s.title, approved: s.status === 'approved', used: used.has(s.id), title: script.post.title, caption: script.post.description, hashtags: script.post.hashtags, language: s.language, aiMade: !!s.presenterAssetId, texts: textsFor(NETWORKS.map((n) => n.id), { title: script.post.title, caption: script.post.description }, script), facts: { seconds: a.durationMs ? a.durationMs / 1000 : null, width: a.width, height: a.height, mb: (a.sizeBytes ?? 0) / 1048576 } }];
+    return [{ shortId: s.id, videoAssetId: a.id, thumbAssetId: s.thumbAssetId, name: s.title, approved: s.status === 'approved', used: used.has(s.id), title: script.post.title, caption: script.post.description, hashtags: script.post.hashtags, language: s.language, aiMade: !!s.presenterAssetId || s.voiceMode === 'auto' || s.voiceMode === 'elevenlabs', texts: textsFor(NETWORKS.map((n) => n.id), { title: script.post.title, caption: script.post.description }, script), facts: { seconds: a.durationMs ? a.durationMs / 1000 : null, width: a.width, height: a.height, mb: (a.sizeBytes ?? 0) / 1048576 } }];
   });
 }
 

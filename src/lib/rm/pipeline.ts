@@ -19,7 +19,7 @@ export interface BuildInput {
   language: 'he' | 'en';
   template: TemplateId;
   work: string;
-  voice?: { file: string; words?: Word[]; clean?: boolean } | null;
+  voice?: { file: string; words?: Word[]; clean?: boolean; ai?: boolean } | null;
   presenter?: { file: string; faceY?: number; strip?: string } | null;
   music?: { mood: SynthOptions['mood']; seed: number; volume?: number } | { file: string; volume?: number } | null;
   effects?: boolean;
@@ -79,7 +79,7 @@ export async function buildShort(o: BuildInput): Promise<BuildResult> {
       presenter = { ...presenter, file: held, durationMs: await durationMs(held) };
     }
   }
-  const { captions } = composeProject({ dir: project, script: o.script, timing, template: o.template, language: o.language, voice, music, musicVolume, effects: o.effects, level, presenter, logo: o.logo, images: o.images });
+  const { captions } = composeProject({ dir: project, script: o.script, timing, template: o.template, language: o.language, voice, aiVoice: !!o.voice?.ai, music, musicVolume, effects: o.effects, level, presenter, logo: o.logo, images: o.images });
 
   let layout: Awaited<ReturnType<typeof checkProject>> | null = null;
   if (!o.skipLayoutCheck) { await stage('check', 0.16); layout = await checkProject(project, o.signal); }

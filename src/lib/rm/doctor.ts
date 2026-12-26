@@ -6,9 +6,10 @@ import { FFMPEG, FFPROBE } from '../media/ffmpeg';
 import { claudePath } from './claude';
 import { hyperframes } from './render';
 import { pythonPath } from './transcribe';
+import { voiceInstalled } from './voice';
 import { fromRoot } from '../root';
 
-export interface Part { id: 'node' | 'ffmpeg' | 'browser' | 'claude' | 'speech' | 'disk' | 'phone'; ok: boolean; need: 'must' | 'nice'; detail: string }
+export interface Part { id: 'node' | 'ffmpeg' | 'browser' | 'claude' | 'speech' | 'voice' | 'disk' | 'phone'; ok: boolean; need: 'must' | 'nice'; detail: string }
 
 const out = (cmd: string, args: string[], timeout = 20_000) => new Promise<string | null>((resolve) => {
   execFile(cmd, args, { timeout, windowsHide: true, encoding: 'utf8', maxBuffer: 8_000_000 }, (e, so, se) => resolve(e ? null : `${so}${se}`.trim()));
@@ -75,6 +76,7 @@ export async function inspect(): Promise<Part[]> {
     { id: 'browser', need: 'must', ok: browserOk, detail: browserOk ? path.basename(browser!) : '' },
     { id: 'claude', need: 'nice', ok: !!cv, detail: cv?.split('\n')[0].slice(0, 60) ?? '' },
     { id: 'speech', need: 'nice', ok: !!speech, detail: speech?.split('\n').pop()?.slice(0, 160) ?? '' },
+    { id: 'voice', need: 'nice', ok: voiceInstalled(), detail: voiceInstalled() ? 'BlueV3' : '' },
     { id: 'disk', need: 'must', ok: free === 0 || free > 2, detail: free ? `${free.toFixed(1)} GB` : '' },
     { id: 'phone', need: 'nice', ok: ph.serving, detail: ph.url ?? '' },
   ];

@@ -52,13 +52,13 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
               <button className="btn btn-ghost btn-sm mt-3" disabled={!!busy} onClick={() => go('reopen')}>{d.review.back}</button></Panel>}
             {s.status === 'review' && <Fix busy={busy} label={d.review.fix} button={d.review.fixGo} onGo={(note) => go('revise', { note })} />}
             {s.status === 'review' && !!s.script?.warnings.length && <Panel tone="warn"><h2 className="text-sm font-semibold text-warn">{d.script.warnings}</h2><Notes items={s.script.warnings} /></Panel>}
-            {s.status === 'review' && s.voiceMode === 'none' && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => step('voice', async () => { await act(s.id, 'attach', { voiceMode: 'recording' }); return act(s.id, 'advance'); })}><Busy on={busy === 'voice'}>{dailyDict(locale).addVoice}</Busy></button>}
+            {s.status === 'review' && (s.voiceMode === 'none' || s.voiceMode === 'auto') && <div className="flex flex-wrap gap-2">{(s.voiceMode === 'none' ? (['auto', 'recording'] as const) : (['recording'] as const)).map((m) => <button key={m} className="btn btn-ghost flex-1" disabled={!!busy} onClick={() => step(m, async () => { await act(s.id, 'attach', { voiceMode: m }); return act(s.id, 'advance'); })}><Busy on={busy === m}>{m === 'auto' ? dailyDict(locale).auto : s.voiceMode === 'auto' ? dailyDict(locale).myVoice : dailyDict(locale).addVoice}</Busy></button>)}</div>}
             <Qa s={s} />
             {s.script && <Posts script={s.script} />}
             {s.status === 'review' && <Avatar s={s} busy={busy} step={step} go={go} used={usedToday} cap={dailyCredits} />}
             {s.status === 'review' && s.script && draft && (editing ? (
               <section className="space-y-4"><ScriptEditor script={draft} onChange={setDraft} />
-                {s.voiceAssetId && s.inputKind !== 'recording' && <p className="text-xs text-warn">{d.script.lostVoice}</p>}
+                {s.voiceAssetId && s.inputKind !== 'recording' && s.voiceMode !== 'auto' && <p className="text-xs text-warn">{d.script.lostVoice}</p>}
                 <div className="flex flex-wrap gap-2"><button className="btn btn-primary" disabled={!!busy} onClick={() => go('advance')}><Busy on={busy === 'advance'}>{d.review.rebuild}</Busy></button><button className="btn btn-ghost" onClick={() => { setDraft(s.script); setEditing(false); }}>{d.script.close}</button></div></section>
             ) : <div className="flex flex-wrap gap-2"><button className="btn btn-ghost" onClick={() => setEditing(true)}>{d.script.edit}</button><button className="btn btn-ghost" disabled={!!busy} onClick={() => go('advance')}><Busy on={busy === 'advance'}>{d.review.rebuild}</Busy></button><button className="btn btn-ghost text-mute" disabled={!!busy} onClick={() => go('cancel')}>{d.review.aside}</button></div>)}
           </div>
@@ -101,9 +101,9 @@ function Panel({ children, tone }: { children: ReactNode; tone?: 'warn' | 'ok' |
 function Notes({ items }: { items: string[] }) { return <ul className="mt-2 list-disc space-y-1.5 ps-4 text-sm text-ink-2">{items.map((w, i) => <li key={i} dir="auto">{w}</li>)}</ul>; }
 
 function Working({ s, live, onCancel, busy }: { s: Short; live: LiveView | null; onCancel: () => void; busy: boolean }) {
-  const { d } = useRm(); const order = s.status === 'writing' ? ['transcribing', 'writing', 'fixing'] : ['voice', 'timing', 'compose', 'check', 'render', 'master', 'qa'];
+  const { d } = useRm(); const order = s.status === 'writing' ? ['transcribing', 'writing', 'fixing'] : ['speaking', 'listening', 'voice', 'timing', 'compose', 'check', 'render', 'master', 'qa'];
   const at = order.indexOf(s.stage ?? '');
-  const shown = s.status === 'writing' ? [] : order.filter((x) => (s.voiceAssetId ? true : x !== 'voice' && x !== 'timing'));
+  const shown = s.status === 'writing' ? [] : order.filter((x) => (x === 'speaking' || x === 'listening' ? s.voiceMode === 'auto' : s.voiceAssetId || s.voiceMode === 'auto' ? true : x !== 'voice' && x !== 'timing'));
   const stage = d.stage[s.stage ?? 'queued'] ?? d.status[s.status];
   const scene = live?.scene ? live.scenes[live.scene - 1] : null;
   const left = s.stage === 'render' && live?.secondsLeft != null ? fill(d.live.left, { t: live.secondsLeft < 50 ? fill(d.live.seconds, { n: Math.max(5, Math.round(live.secondsLeft / 5) * 5) }) : live.secondsLeft < 90 ? d.live.minute : fill(d.live.minutes, { n: Math.round(live.secondsLeft / 60) }) }) : null;

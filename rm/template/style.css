@@ -14,6 +14,7 @@ bdi { unicode-bidi: isolate; }
 .corner-r { right: 54px; border-right: 5px solid var(--accent); border-top-right-radius: 16px; }
 #cat { position: absolute; right: 142px; top: 188px; height: 72px; max-width: 420px; padding: 0 28px; border-radius: 40px; background: #fff; border: 3px solid #c7d2fe; display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 33px; color: #312e81; box-shadow: 0 8px 22px rgba(99, 102, 241, .18); white-space: nowrap; }
 #cat i { width: 15px; height: 15px; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 6px rgba(225, 29, 72, .16); flex: none; }
+#ai { position: absolute; left: 130px; top: 112px; font-weight: 700; font-size: 26px; line-height: 1.2; color: #5b55a3; }
 #dots { position: absolute; left: 126px; top: 210px; width: 330px; height: 28px; direction: ltr; }
 #dots s { position: absolute; left: 14px; right: 14px; top: 10px; height: 8px; border-radius: 4px; background: #c7d2fe; }
 #dots b { position: absolute; top: 10px; height: 8px; border-radius: 4px; background: var(--accent); transform-origin: left center; }

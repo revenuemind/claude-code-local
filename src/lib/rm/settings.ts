@@ -2,6 +2,7 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DB } from '../db/client';
+import { localServer, VOICE_NAMES } from './voice';
 import { appSettings } from '../db/schema';
 import { assertCan, type Actor } from '../services/context';
 
@@ -13,6 +14,12 @@ export const settingsSchema = z.object({
   avatarQuality: z.enum(['1080p', '720p']).default('1080p'),
   avatarImageRef: z.string().trim().max(120).default(''),
   elevenVoiceId: z.string().trim().max(120).default(''),
+  /** The free narration: 'blue' is installed with `npm run rm:voice`, 'server' is a voice program that already runs on this computer. */
+  voiceEngine: z.enum(['blue', 'server']).default('blue'),
+  voiceName: z.enum(VOICE_NAMES).catch('daniel').default('daniel'),
+  voiceSpeed: z.number().min(0.7).max(1.4).default(1),
+  voiceServer: z.string().trim().max(200).default('http://127.0.0.1:3900/v1').refine((x) => !!localServer(x), 'The voice program has to run on this computer'),
+  serverVoice: z.string().trim().max(120).default(''),
   defaultPresenterAssetId: z.string().max(80).nullable().default(null),
   presenterFaceY: z.number().int().min(100).max(1500).default(420),
 });

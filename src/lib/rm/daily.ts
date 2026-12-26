@@ -17,6 +17,7 @@ import { isLocal } from './local';
 import { getPublishSettings } from './publish-settings';
 import { cancelShort, createShort, getShort, patchShort, retryShort, type ShortRow } from './service';
 import { getSettings } from './settings';
+import { voiceReady } from './voice';
 
 export const dailySettings = z.object({
   on: z.boolean().default(true),
@@ -25,8 +26,8 @@ export const dailySettings = z.object({
   at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('05:00'),
   days: z.array(z.number().int().min(0).max(6)).max(7).default([0, 1, 2, 3, 4, 5]).transform((a) => [...new Set(a)].sort()),
   seconds: z.number().int().min(20).max(90).default(40),
-  /** 'none' gives a finished video with music and captions; 'recording' stops at a script to read. */
-  voiceMode: z.enum(['none', 'recording']).default('none'),
+  /** 'auto' is a finished video that the free voice reads, 'none' has music and captions, 'recording' stops at a script to read. */
+  voiceMode: z.enum(['auto', 'none', 'recording']).default('auto'),
   music: z.enum(['inspiring', 'uplifting', 'corporate', 'energetic', 'calm', 'cinematic', 'dramatic', 'none']).default('inspiring'),
 });
 export type DailySettings = z.infer<typeof dailySettings>;
@@ -34,7 +35,7 @@ export const REASONS = ['topic', 'said', 'boring', 'wrong'] as const;
 /** What a short remembers when it was made by the daily run. */
 export interface DailyMark { day: string; why: string; own: boolean; no?: (typeof REASONS)[number] | 'other' }
 export interface Pick { topic: string; hook: string; why: string; own: boolean }
-export type Note = 'enough' | 'disk' | 'claude_missing' | 'claude_signed_out' | 'claude_limit' | 'claude_failed' | null;
+export type Note = 'repeat' | 'enough' | 'disk' | 'voice' | 'claude_missing' | 'claude_signed_out' | 'claude_limit' | 'claude_failed' | null;
 interface State { day: string; step: 'choose' | 'make' | 'done' | 'stopped'; queue: Pick[]; made: string[]; want: number; note: Note; tries: number; next: string | null }
 export interface Idea { id: string; text: string }
 
@@ -119,7 +120,7 @@ const stop = (s: State, note: Note, retryIn: number | null, now: number): State 
 const claudeStop = (s: State, kind: ClaudeError['kind'], now: number) => stop(s, `claude_${kind}`, kind === 'limit' ? (s.tries < 10 ? 3_600_000 : null) : s.tries < 1 ? 3_600_000 : null, now);
 const freeGb = () => { try { const f = fs.statfsSync(process.env.STORAGE_DIR || fromRoot('.')); return (f.bavail * f.bsize) / 1e9; } catch { return 99; } };
 
-export interface Tools { now?: number; ask?: Ask; free?: () => number }
+export interface Tools { now?: number; ask?: Ask; free?: () => number; voice?: () => boolean }
 /** One step of the run. Called every few seconds; does nothing most of the time. */
 export async function dailyStep(db: DB, actor: Actor, o: Tools = {}): Promise<State | null> {
   const org = actor.orgId; const now = o.now ?? Date.now(); const set = await getDaily(db, org); const tz = (await getPublishSettings(db, org)).timeZone;
@@ -132,6 +133,8 @@ export async function dailyStep(db: DB, actor: Actor, o: Tools = {}): Promise<St
     s = { day: today, step: 'choose', queue: [], made: [], want: set.count, note: null, tries: 0, next: null }; await setState(db, org, s);
   }
   if ((o.free ?? freeGb)() < 1.5) { s = stop(s, 'disk', 3_600_000, now); await setState(db, org, s); return s; }
+  // The owner asked for videos with a voice, so none is made without one: the run waits and looks again.
+  if (set.voiceMode === 'auto' && !(o.voice ? o.voice() : voiceReady(await getSettings(db, org)))) { s = stop(s, 'voice', 600_000, now); await setState(db, org, s); return s; }
 
   if (s.step === 'choose') {
     // Videos that nobody looked at yet are not buried under new ones.
@@ -144,7 +147,7 @@ export async function dailyStep(db: DB, actor: Actor, o: Tools = {}): Promise<St
       }
     }
     if ((await getState(db, org))?.step !== 'choose') return s; // the owner stopped it meanwhile
-    s = { ...s, step: queue.length ? 'make' : 'done', queue, want: queue.length }; await setState(db, org, s); return s;
+    s = { ...s, step: queue.length ? 'make' : 'done', queue, want: queue.length, note: queue.length ? null : 'repeat' }; await setState(db, org, s); return s;
   }
 
   // make: the next one starts when the one before it is finished

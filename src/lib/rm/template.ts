@@ -15,6 +15,8 @@ export interface ComposeInput {
   template: TemplateId;
   language: 'he' | 'en';
   voice?: string | null;
+  /** The narration was made by AI, so the video says it in a small line. */
+  aiVoice?: boolean;
   music?: string | null;
   musicVolume?: number;
   effects?: boolean;
@@ -109,7 +111,7 @@ ${css}
 <div id="root" class="${avatar ? 't-avatar' : 't-story'}" dir="${rtl ? 'rtl' : 'ltr'}" data-dir="${rtl ? 'rtl' : 'ltr'}" data-composition-id="main" data-start="0" data-duration="${r(D)}" data-width="1080" data-height="1920" data-fps="30">
 <div id="bg"></div><div id="bgdots" data-layout-ignore></div>${orb}
 <div id="logo"><img src="${logo}" alt=""></div><div class="corner-l"></div><div class="corner-r"></div>${dots}
-<div id="cat"><i></i><span>${rich(o.script.category)}</span></div>
+${o.aiVoice ? `<div id="ai">${rtl ? 'קול AI' : 'AI voice'}</div>` : ''}<div id="cat"><i></i><span>${rich(o.script.category)}</span></div>
 <div id="cardglow"></div><div id="card"><div class="grid"></div><div id="scan" data-layout-ignore></div></div>
 ${presenter}
 ${scenes.join('\n')}

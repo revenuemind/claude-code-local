@@ -49,7 +49,7 @@ export function alignWords(script: string[], heard: string[]): { map: number[]; 
 }
 
 /** Spread words over the span between two known times by speaking weight. */
-function spread(words: string[], start: number, end: number): Word[] {
+export function spread(words: string[], start: number, end: number): Word[] {
   const total = words.reduce((n, w) => n + weight(w), 0) || 1;
   let t = start;
   return words.map((w) => { const d = ((end - start) * weight(w)) / total; const r = { text: w, start: Math.round(t), end: Math.round(t + d) }; t += d; return r; });

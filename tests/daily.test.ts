@@ -17,7 +17,7 @@ const SUBJECTS = ['למה לקוחות נוטשים עגלה באתר הזמנו
 describe('daily videos', () => {
   let db: DB; let close: () => Promise<void>; let a: Actor; let asked: string[];
   const ask = (n = 5) => async (p: string) => { asked.push(p); return topics(...SUBJECTS.slice(0, n))(); };
-  const step = (at: string, more: object = {}) => dailyStep(db, a, { now: T(at), ask: ask(), free: () => 50, ...more });
+  const step = (at: string, more: object = {}) => dailyStep(db, a, { now: T(at), ask: ask(), free: () => 50, voice: () => true, ...more });
   const all = () => db.select().from(rmShorts).where(eq(rmShorts.orgId, a.orgId));
   const finish = async (id: string, status = 'review', error: string | null = null) => patchShort(db, id, { status, error, stage: null });
   beforeEach(async () => { ({ db, close } = await testDb()); a = await testActor(db); asked = []; });
@@ -35,7 +35,7 @@ describe('daily videos', () => {
     for (let i = 1; i <= 3; i++) { const rows = await all(); expect(rows).toHaveLength(i); await finish(rows.find((r) => r.status === 'writing')!.id, i === 2 ? 'failed' : 'review', i === 2 ? 'qa: x' : null); await step(`2026-12-27T03:1${i}:00Z`); }
     const s = await step('2026-12-27T03:20:00Z'); expect(s!.step).toBe('done'); expect(await all()).toHaveLength(3);
     await step('2026-12-27T09:00:00Z'); expect(await all()).toHaveLength(3); // once a day
-    const [row] = await all(); expect(row).toMatchObject({ voiceMode: 'none', seconds: 40, inputKind: 'topic', daily: { day: '2026-12-27', own: false } }); expect(row.inputText).toContain('פתיחה');
+    const [row] = await all(); expect(row).toMatchObject({ voiceMode: 'auto', seconds: 40, inputKind: 'topic', daily: { day: '2026-12-27', own: false } }); expect(row.inputText).toContain('פתיחה');
     expect((await db.select().from(jobs)).every((j) => j.priority < 2)).toBe(true); // the owner's own work goes first
   });
   it('uses the topics of the owner first, in order, and drops them once used', async () => {
@@ -65,7 +65,7 @@ describe('daily videos', () => {
   });
   it('does not pile videos on videos that nobody looked at, and stops when the disk is full', async () => {
     await step('2026-12-26T17:00:00Z');
-    for (let d = 27; d <= 30; d++) { for (let i = 0; i < 9; i++) { await dailyStep(db, a, { now: T(`2026-12-${d}T03:0${i}:00Z`), ask: topics(...[1, 2, 3].map((n) => `סרטון ${'אבגדהוזחטי'[n]}${'כלמנסעפצקר'[d - 27]} נושא${d}${n} שונה${d}${n} לגמרי${d}${n}`)), free: () => 50 }); for (const r of await all()) if (r.status === 'writing') await finish(r.id); } }
+    for (let d = 27; d <= 30; d++) { for (let i = 0; i < 9; i++) { await dailyStep(db, a, { now: T(`2026-12-${d}T03:0${i}:00Z`), ask: topics(...[1, 2, 3].map((n) => `סרטון ${'אבגדהוזחטי'[n]}${'כלמנסעפצקר'[d - 27]} נושא${d}${n} שונה${d}${n} לגמרי${d}${n}`)), free: () => 50, voice: () => true }); for (const r of await all()) if (r.status === 'writing') await finish(r.id); } }
     expect(await all()).toHaveLength(6); expect((await dailyView(db, a, T('2026-12-30T08:00:00Z'))).run!.note).toBe('enough');
     for (const r of await all()) await turnDown(db, a, r.id, 'boring');
     expect(await step('2026-12-31T03:01:00Z', { free: () => 0.4 })).toMatchObject({ step: 'stopped', note: 'disk' }); expect((await step('2026-12-31T04:02:00Z'))!.step).toBe('make');
