@@ -103,3 +103,4 @@ textarea.field { resize: vertical; }
 @font-face { font-family: 'RM Mono'; src: url('/fonts/rm-mono-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @keyframes rm-pulse { 50% { opacity: .35; } }
 .rm-live { animation: rm-pulse 1.4s ease-in-out infinite; }
+.live-screen { border-radius: 1.1rem; box-shadow: 0 0 0 1px var(--color-line-2), 0 18px 40px -18px rgba(0, 0, 0, .55); border: 0; }

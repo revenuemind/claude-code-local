@@ -10,6 +10,7 @@ export async function register() {
   const { getDb } = await import('./lib/db/client');
   const { startWorker } = await import('./lib/jobs/runtime');
   const db = await getDb();
+  if (!process.env.DATABASE_URL) { const { clearDeadWork } = await import('./lib/rm/live'); try { clearDeadWork(); } catch { /* cleaning can wait */ } }
   if (!process.env.DATABASE_URL) { const { recoverShorts } = await import('./lib/rm/service'); await recoverShorts(db).catch((e) => console.error('[shorts] recovery', e)); }
   startWorker(db);
 }

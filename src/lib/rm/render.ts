@@ -1,16 +1,20 @@
 /** Runs the HyperFrames CLI that is installed with the app. Paths go in as arguments, so spaces in the folder name are safe. */
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { fromRoot } from '../root';
 
 const CLI = () => fromRoot('node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
 
 export interface HfResult { code: number; stdout: string; stderr: string }
 
-export function hyperframes(args: string[], opts: { cwd?: string; signal?: AbortSignal; timeoutMs?: number; onLine?: (l: string) => void } = {}): Promise<HfResult> {
+export function hyperframes(args: string[], opts: { cwd?: string; signal?: AbortSignal; timeoutMs?: number; onLine?: (l: string) => void; livePicture?: string } = {}): Promise<HfResult> {
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [CLI(), ...args], {
+    const tap = fromRoot('rm', 'live-tap.mjs');
+    const live = opts.livePicture && process.env.RM_LIVE !== 'false' && fs.existsSync(tap) ? opts.livePicture : undefined;
+    const p = spawn(process.execPath, [...(live ? ['--import', pathToFileURL(tap).href] : []), CLI(), ...args], {
       cwd: opts.cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, NO_COLOR: '1', CI: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1' },
+      env: { ...process.env, NO_COLOR: '1', CI: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1', ...(live ? { RM_LIVE_FRAME: live } : {}) },
     });
     let stdout = ''; let stderr = '';
     const feed = (d: Buffer, err: boolean) => {
@@ -28,13 +32,13 @@ export function hyperframes(args: string[], opts: { cwd?: string; signal?: Abort
   });
 }
 
-export async function renderProject(dir: string, output: string, o: { quality?: 'draft' | 'looks' | 'delivery'; signal?: AbortSignal; onProgress?: (p: number) => void } = {}) {
+export async function renderProject(dir: string, output: string, o: { quality?: 'draft' | 'looks' | 'delivery'; signal?: AbortSignal; onProgress?: (p: number) => void; livePicture?: string; onFrame?: (done: number, total: number) => void } = {}) {
   const args = ['render', dir, '--output', output, '--quality', o.quality ?? 'looks', '--fps', '30'];
   if (process.env.RM_RENDER_WORKERS) args.push('--workers', process.env.RM_RENDER_WORKERS);
   if (process.env.RM_GPU_ENCODE === 'true') args.push('--gpu');
   const res = await hyperframes(args, {
-    signal: o.signal, timeoutMs: 60 * 60_000,
-    onLine: (l) => { const m = l.match(/(\d{1,3})\s?%/); if (m) o.onProgress?.(Math.min(1, Number(m[1]) / 100)); },
+    signal: o.signal, timeoutMs: 60 * 60_000, livePicture: o.livePicture,
+    onLine: (l) => { const f = l.match(/^@hf-progress .*"code":"capture".*?"done":(\d+),"total":(\d+)/); if (f) o.onFrame?.(Number(f[1]), Number(f[2])); const m = l.match(/(\d{1,3})\s?%/); if (m) o.onProgress?.(Math.min(1, Number(m[1]) / 100)); },
   });
   if (res.code !== 0) throw new Error(`HyperFrames render failed: ${(res.stderr || res.stdout).split('\n').filter((l) => l.trim()).slice(-12).join('\n')}`);
 }

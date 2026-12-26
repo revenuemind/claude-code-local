@@ -1,7 +1,7 @@
 /** Topic, script or transcript → Script JSON, written by Claude Code; plus an offline writer that needs nothing. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { askClaude, extractJson } from './claude';
+import { type Doing, askClaude, extractJson } from './claude';
 import { alignWords } from './align';
 import { narrationOf, scriptSchema, wordsOf, type Script, type Visual } from './types';
 import { fromRoot } from '../root';
@@ -89,20 +89,20 @@ export function parseScript(text: string, transcript?: string): Script {
   return s;
 }
 
-async function askForScript(p: string, web: boolean, transcript: string | undefined, signal?: AbortSignal): Promise<Script> {
-  const first = await askClaude(p, { web, signal });
+async function askForScript(p: string, web: boolean, transcript: string | undefined, signal?: AbortSignal, onDoing?: (d: Doing) => void): Promise<Script> {
+  const first = await askClaude(p, { web, signal, onDoing });
   try { return parseScript(first, transcript); } catch (e) {
-    const again = await askClaude(`${p}\n\nYour previous answer could not be used:\n${issues(e)}\n\nPREVIOUS ANSWER:\n${first.slice(0, 24_000)}\n\nReply with the corrected JSON object only.`, { web: false, signal });
+    const again = await askClaude(`${p}\n\nYour previous answer could not be used:\n${issues(e)}\n\nPREVIOUS ANSWER:\n${first.slice(0, 24_000)}\n\nReply with the corrected JSON object only.`, { web: false, signal, onDoing });
     return parseScript(again, transcript);
   }
 }
 
-export async function writeScript(i: WriteInput, signal?: AbortSignal): Promise<Script> {
-  return askForScript(writerPrompt(i), i.kind !== 'recording', i.kind === 'recording' ? i.text : undefined, signal);
+export async function writeScript(i: WriteInput, signal?: AbortSignal, onDoing?: (d: Doing) => void): Promise<Script> {
+  return askForScript(writerPrompt(i), i.kind !== 'recording', i.kind === 'recording' ? i.text : undefined, signal, onDoing);
 }
 
 /** "Fix it" in the owner's own words. With a recording already made, the words have to stay as they are unless the note is about them. */
-export async function reviseScript(i: WriteInput, current: Script, note: string, recorded: boolean, signal?: AbortSignal): Promise<Script> {
+export async function reviseScript(i: WriteInput, current: Script, note: string, recorded: boolean, signal?: AbortSignal, onDoing?: (d: Doing) => void): Promise<Script> {
   const p = `${writerPrompt(i)}
 
 This script already exists. Apply the owner's note and change nothing else.${recorded ? ' The voice is already recorded: keep every "narration" exactly as it is unless the note asks to change what is said.' : ''}
@@ -112,7 +112,7 @@ ${note}
 
 CURRENT SCRIPT:
 ${JSON.stringify(current)}`;
-  return askForScript(p, /מקור|בדוק|עובד|נתון|source|check|fact/i.test(note), undefined, signal);
+  return askForScript(p, /מקור|בדוק|עובד|נתון|source|check|fact/i.test(note), undefined, signal, onDoing);
 }
 
 /** No Claude at hand: the owner's text becomes scenes by simple rules, ready to edit in the dashboard. */

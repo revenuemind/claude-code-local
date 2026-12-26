@@ -16,6 +16,7 @@ const he = {
     queued: 'ממתין בתור', transcribing: 'מתמלל את ההקלטה', writing: 'בודק מקורות וכותב תסריט', fixing: 'מתקן את התסריט', voice: 'מנקה את הקול', timing: 'מתזמן כל מילה',
     compose: 'מרכיב סצנות', check: 'בודק שהטקסט לא נחתך', render: 'מצלם את הפריימים', master: 'מאזן את הסאונד', qa: 'בדיקת איכות אחרונה', speaking: 'מקריא את התסריט',
   } as Record<string, string>,
+  live: { first: 'הפריים הראשון יופיע כאן בעוד רגע', scene: 'סצנה {a} מתוך {b}', frame: 'פריים {a} מתוך {b}', left: 'נשארו בערך {t}', minutes: '{n} דקות', minute: 'דקה', seconds: '{n} שניות', search: 'מחפש ברשת', read: 'קורא את', soFar: 'מה שנכתב עד עכשיו', alt: 'הסרטון בזמן הבנייה', sound: 'כל הפריימים צולמו' },
   make: {
     title: 'סרטון חדש', topic: 'נושא', scriptTab: 'תסריט', recording: 'הקלטה', topicPh: 'על מה לדבר? אפשר משפט אחד, ואפשר גם נקודות שחשוב שיופיעו.', scriptPh: 'מדביקים כאן את התסריט כמו שהוא. המילים נשמרות, והמערכת מחלקת לסצנות ומוסיפה גרפיקה.',
     recHelp: 'מדברים חופשי. המערכת מתמללת, מחלקת לסצנות ובונה את הסרטון על הקול הזה.', language: 'שפת הסרטון', hebrew: 'עברית', english: 'אנגלית', length: 'אורך', sec: 'שניות',
@@ -69,6 +70,7 @@ const en: RmDict = {
   },
   status: { writing: 'Writing the script', script_review: 'Script to approve', needs_voice: 'Needs a recording', needs_cost: 'Cost to approve', building: 'Building the video', review: 'Ready to watch', approved: 'Approved', canceled: 'Set aside', failed: 'Stopped' },
   stage: { queued: 'Waiting in line', transcribing: 'Transcribing the recording', writing: 'Checking sources and writing', fixing: 'Fixing the script', voice: 'Cleaning the voice', timing: 'Timing every word', compose: 'Putting scenes together', check: 'Checking that no text is cut', render: 'Shooting the frames', master: 'Balancing the sound', qa: 'Last quality check', speaking: 'Reading the script' },
+  live: { first: 'The first frame will show here in a moment', scene: 'Scene {a} of {b}', frame: 'Frame {a} of {b}', left: 'About {t} left', minutes: '{n} minutes', minute: 'a minute', seconds: '{n} seconds', search: 'Searching the web', read: 'Reading', soFar: 'Written so far', alt: 'The video while it is being built', sound: 'All frames are shot' },
   make: {
     title: 'New video', topic: 'Topic', scriptTab: 'Script', recording: 'Recording', topicPh: 'What should it talk about? One sentence is enough. Add points that must appear.', scriptPh: 'Paste the script as it is. The words stay. The studio splits it into scenes and adds graphics.',
     recHelp: 'Speak freely. The studio transcribes it, splits it into scenes and builds the video on this voice.', language: 'Video language', hebrew: 'Hebrew', english: 'English', length: 'Length', sec: 'seconds',

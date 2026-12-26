@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useI18n } from '@/components/I18nProvider';
 import { cx, Spinner, useToast } from '@/components/ui';
 import { ApiError, apiFetch, assetUrl } from '@/lib/client/api';
+import type { LiveView } from '@/lib/rm/live';
 import type { QaCheck, Quote, Script } from '@/lib/rm/types';
 import { errorText, rmDict } from './dict';
 
-export interface ShortItem { id: string; title: string; status: string; stage: string | null; progress: number; error: string | null; thumbAssetId: string | null; videoAssetId: string | null; language: string; inputKind: string; updatedAt: string; approvedAt: string | null }
+export interface ShortItem { id: string; title: string; status: string; stage: string | null; progress: number; error: string | null; thumbAssetId: string | null; videoAssetId: string | null; language: string; inputKind: string; updatedAt: string; approvedAt: string | null; shot?: number | null }
 export interface Short extends ShortItem {
   inputText: string; seconds: number; writer: string; template: string; voiceMode: string; voiceAssetId: string | null; presenterAssetId: string | null; presenterFaceY: number; music: string; imageAssetIds: string[];
   script: Script | null; timing: { source: string; match?: number; durationMs: number } | null; quotes: Quote[]; avatarOrder: { pieces: Array<{ assetId: string; seconds: number }>; prompt: string; quality: string; image: string } | null;
@@ -58,6 +59,24 @@ export function Frame({ thumb, className, children }: { thumb?: string | null; c
   // eslint-disable-next-line @next/next/no-img-element
   return <div className={cx('frame shrink-0', className)}>{thumb ? <img src={assetUrl(thumb)} alt="" loading="lazy" /> : children}</div>;
 }
+
+/** The newest frame of a running build. The next picture is loaded first and then swapped in, so nothing flickers. */
+export function LiveShot({ id, shot, className, alt = '', children }: { id: string; shot: number | null; className?: string; alt?: string; children?: ReactNode }) {
+  const [src, setSrc] = useState<string | null>(null); const loading = useRef(false); const want = useRef(shot); want.current = shot;
+  useEffect(() => {
+    if (!shot) { setSrc(null); return; }
+    if (loading.current) return;
+    let off = false; loading.current = true;
+    const url = `/api/shorts/${id}/live?n=${shot}`; const im = new Image();
+    im.onload = () => { loading.current = false; if (!off) setSrc(url); };
+    im.onerror = () => { loading.current = false; };
+    im.src = url;
+    return () => { off = !want.current; };
+  }, [id, shot]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <div className={cx('frame shrink-0', className)}>{src ? <img src={src} alt={alt} /> : children}</div>;
+}
+export type { LiveView };
 
 export function Busy({ on, children }: { on: boolean; children: ReactNode }) { return <>{on && <Spinner />}{children}</>; }
 

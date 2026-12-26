@@ -5,15 +5,16 @@ import { cx, Progress, Tabs } from '@/components/ui';
 import { apiFetch, assetUrl } from '@/lib/client/api';
 import type { Script } from '@/lib/rm/types';
 import { fill } from './dict';
-import { act, Busy, CopyButton, isBusy, Recorder, UploadButton, usePoll, useRm, useRun, type Short } from './lib';
+import { act, Busy, CopyButton, isBusy, LiveShot, type LiveView, Recorder, UploadButton, usePoll, useRm, useRun, type Short } from './lib';
 import { saidIn, ScriptEditor, scriptSeconds, scriptWords } from './ScriptEditor';
 
 export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short; usedToday: number; dailyCredits: number }) {
   const { d } = useRm(); const { busy, run } = useRun();
   const [s, setS] = useState(initial); const [draft, setDraft] = useState<Script | null>(null); const [editing, setEditing] = useState(false);
+  const [live, setLive] = useState<LiveView | null>(null);
   const dirty = !!draft && !!s.script && JSON.stringify(draft) !== JSON.stringify(s.script);
   const working = isBusy(s) || (!!s.stage && s.status !== 'failed');
-  usePoll(async () => { const r = await apiFetch<{ short: Short }>(`/api/shorts/${s.id}`); setS(r.short); }, working ? 1800 : 15_000);
+  usePoll(async () => { const r = await apiFetch<{ short: Short; live: LiveView | null }>(`/api/shorts/${s.id}`); setS(r.short); setLive(r.live); }, working ? 1500 : 15_000);
   // A new script from the writer replaces the local copy, unless the owner is in the middle of an edit.
   const stamp = JSON.stringify(s.script);
   useEffect(() => { setDraft((x) => (x && JSON.stringify(x) !== stamp && editing ? x : s.script)); }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -32,7 +33,7 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
         <p className={cx('mt-1 text-sm font-medium', s.status === 'failed' ? 'text-bad' : s.status === 'approved' ? 'text-ok' : working ? 'text-cyan' : 'text-accent-2')}>{d.status[s.status]}</p>
       </header>
 
-      {isBusy(s) && <Working s={s} onCancel={() => go('cancel')} busy={!!busy} />}
+      {isBusy(s) && <Working s={s} live={live} onCancel={() => go('cancel')} busy={!!busy} />}
       {s.status === 'failed' && <Failed s={s} busy={busy} go={go} />}
       {s.status === 'canceled' && <button className="btn btn-primary btn-lg mb-6" disabled={!!busy} onClick={() => go('reopen')}><Busy on={busy === 'reopen'}>{d.review.back}</Busy></button>}
 
@@ -96,17 +97,46 @@ function Panel({ children, tone }: { children: ReactNode; tone?: 'warn' | 'ok' |
 
 function Notes({ items }: { items: string[] }) { return <ul className="mt-2 list-disc space-y-1.5 ps-4 text-sm text-ink-2">{items.map((w, i) => <li key={i} dir="auto">{w}</li>)}</ul>; }
 
-function Working({ s, onCancel, busy }: { s: Short; onCancel: () => void; busy: boolean }) {
+function Working({ s, live, onCancel, busy }: { s: Short; live: LiveView | null; onCancel: () => void; busy: boolean }) {
   const { d } = useRm(); const order = s.status === 'writing' ? ['transcribing', 'writing', 'fixing'] : ['voice', 'timing', 'compose', 'check', 'render', 'master', 'qa'];
   const at = order.indexOf(s.stage ?? '');
-  const shown = s.status === 'writing' ? (s.stage && at >= 0 ? [s.stage] : ['writing']) : order.filter((x) => (s.voiceAssetId ? true : x !== 'voice' && x !== 'timing'));
+  const shown = s.status === 'writing' ? [] : order.filter((x) => (s.voiceAssetId ? true : x !== 'voice' && x !== 'timing'));
+  const stage = d.stage[s.stage ?? 'queued'] ?? d.status[s.status];
+  const scene = live?.scene ? live.scenes[live.scene - 1] : null;
+  const left = s.stage === 'render' && live?.secondsLeft != null ? fill(d.live.left, { t: live.secondsLeft < 50 ? fill(d.live.seconds, { n: Math.max(5, Math.round(live.secondsLeft / 5) * 5) }) : live.secondsLeft < 90 ? d.live.minute : fill(d.live.minutes, { n: Math.round(live.secondsLeft / 60) }) }) : null;
   return (
-    <Panel>
-      <div aria-live="polite" className="flex items-center justify-between gap-4"><p className="font-display text-lg font-bold text-cyan"><span className="rm-live me-2 inline-block h-2.5 w-2.5 rounded-full bg-cyan" />{d.stage[s.stage ?? 'queued'] ?? d.status[s.status]}</p><button className="btn btn-ghost btn-sm" disabled={busy} onClick={onCancel}>{d.review.aside}</button></div>
-      {s.status === 'building' && <div className="mt-4"><Progress value={s.progress} /></div>}
-      {shown.length > 1 && <ol className="mt-4 grid gap-1.5 text-sm sm:grid-cols-2">{shown.map((x) => { const i = order.indexOf(x); return <li key={x} className={cx(i < at ? 'text-ink-2' : i === at ? 'font-semibold text-ink' : 'text-mute')}><span className="me-2 inline-block w-4 text-center" aria-hidden>{i < at ? '✓' : i === at ? '●' : '·'}</span>{d.stage[x]}</li>; })}</ol>}
-    </Panel>
+    <section className="mb-8 grid items-start gap-5 sm:grid-cols-[250px_minmax(0,1fr)] sm:gap-8" data-testid="live">
+      <div className="mx-auto w-[min(62vw,250px)] sm:w-full">
+        <LiveShot id={s.id} shot={live?.shot ?? null} alt={d.live.alt} className="live-screen w-full">
+          <Screen stage={stage} live={live} building={s.status === 'building'} />
+        </LiveShot>
+      </div>
+      <div className="min-w-0">
+        <div aria-live="polite" className="flex items-start justify-between gap-4"><p className="font-display text-xl font-bold text-cyan"><span className="rm-live me-2 inline-block h-2.5 w-2.5 rounded-full bg-cyan" />{stage}</p><button className="btn btn-ghost btn-sm" disabled={busy} onClick={onCancel}>{d.review.aside}</button></div>
+        {s.status === 'building' && <div className="mt-4 space-y-2"><Progress value={s.progress} />
+          {!!live?.frame && <p className="flex flex-wrap justify-between gap-x-4 text-sm text-mute"><span>{s.stage === 'render' ? <Counted text={d.live.frame} a={live.frame} b={live.frames} /> : d.live.sound}</span>{left && <span>{left}</span>}</p>}</div>}
+        {scene && live && s.stage === 'render' && <div className="mt-5"><p className="text-sm text-mute"><Counted text={d.live.scene} a={live.scene!} b={live.scenes.length} /></p><p className="font-display mt-0.5 text-lg font-bold leading-snug" dir="auto">{scene.heading}</p><p className="mt-1 line-clamp-3 text-sm leading-relaxed text-ink-2" dir="auto">{scene.text}</p></div>}
+        {s.status === 'writing' && live && live.scenes.length > 0 && <div className="mt-5"><h2 className="text-sm text-mute">{d.live.soFar}</h2><ol className="mt-2 space-y-3">{live.scenes.map((x, i) => <li key={i}><p className="font-display font-bold leading-snug" dir="auto">{x.heading}</p><p className="mt-0.5 text-sm leading-relaxed text-ink-2" dir="auto">{x.text}</p></li>)}</ol></div>}
+        {shown.length > 1 && <ol className="mt-6 grid gap-1.5 text-sm">{shown.map((x) => { const i = order.indexOf(x); return <li key={x} className={cx(i < at ? 'text-ink-2' : i === at ? 'font-semibold text-ink' : 'text-mute')}><span className="me-2 inline-block w-4 text-center" aria-hidden>{i < at ? '✓' : i === at ? '●' : '·'}</span>{d.stage[x]}</li>; })}</ol>}
+      </div>
+    </section>
   );
+}
+
+/** Before there is a frame, the small screen says what is really going on. */
+function Screen({ stage, live, building }: { stage: string; live: LiveView | null; building: boolean }) {
+  const { d } = useRm(); const x = live?.doing; const now = !building ? live?.scenes.at(-1) : null;
+  return (
+    <div className="absolute inset-0 flex flex-col items-center px-5 text-center">
+      <div className="flex h-[54%] flex-col items-center justify-end gap-2 pb-5"><p className="font-display text-lg font-bold leading-snug">{now ? <bdi>{now.heading}</bdi> : x && x.kind !== 'write' ? (x.kind === 'search' ? d.live.search : d.live.read) : stage}</p></div>
+      <p className="line-clamp-5 pt-5 text-sm leading-relaxed text-ink-2" dir="auto">{now ? now.text : x && x.kind !== 'write' ? x.text : building ? d.live.first : ''}</p>
+    </div>
+  );
+}
+
+/** "Frame 120 of 900" with digits of equal width, so the line does not jump. */
+function Counted({ text, a, b }: { text: string; a: number; b: number }) {
+  return <>{text.split(/(\{a\}|\{b\})/).map((p, i) => (p === '{a}' ? <span key={i} className="tc">{a}</span> : p === '{b}' ? <span key={i} className="tc">{b}</span> : p))}</>;
 }
 
 function Failed({ s, busy, go }: { s: Short; busy: string | null; go: Go }) {

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { cx, Progress } from '@/components/ui';
 import { apiFetch } from '@/lib/client/api';
-import { Frame, isBusy, usePoll, useRm, type ShortItem } from './lib';
+import { Frame, isBusy, LiveShot, usePoll, useRm, type ShortItem } from './lib';
 
 const WAITING = ['review', 'script_review', 'needs_voice', 'needs_cost', 'failed'];
 
@@ -36,7 +36,7 @@ export function ShortsHome({ initial }: { initial: ShortItem[] }) {
               <ul className="space-y-2">
                 {working.map((s) => (
                   <li key={s.id}><Link href={`/shorts/${s.id}`} className="card card-hover flex items-center gap-4 p-3">
-                    <Frame className="w-12" thumb={s.thumbAssetId} />
+                    {s.shot ? <LiveShot id={s.id} shot={s.shot} className="w-16" /> : <Frame className="w-16" thumb={s.thumbAssetId} />}
                     <span className="min-w-0 flex-1 space-y-2"><span className="block truncate font-semibold">{s.title}</span><span className="block text-sm text-cyan">{d.stage[s.stage ?? 'queued'] ?? d.status[s.status]}</span><Progress value={s.progress} /></span>
                   </Link></li>
                 ))}

@@ -1,7 +1,9 @@
 /** The short-video studio: script format, timing, captions, the approval flow and the cost gate. No network, no Claude. */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { DB } from '../src/lib/db/client';
@@ -9,7 +11,8 @@ import { jobs, rmShorts } from '../src/lib/db/schema';
 import { Worker } from '../src/lib/jobs/worker';
 import { alignWords, timingEstimate, timingFromPauses, timingFromTranscript } from '../src/lib/rm/align';
 import { buildCaptions } from '../src/lib/rm/captions';
-import { extractJson } from '../src/lib/rm/claude';
+import { extractJson, followStream } from '../src/lib/rm/claude';
+import { clearDeadWork, endLive, liveView, scenesSoFar, setFrame, setLive, startLive } from '../src/lib/rm/live';
 import { rich } from '../src/lib/rm/scenes';
 import * as svc from '../src/lib/rm/service';
 import { saveSettings } from '../src/lib/rm/settings';
@@ -158,5 +161,41 @@ describe('approval flow', () => {
     process.env.RM_LOCAL = '1';
     await expect(enterLocal(db, 'guess', {})).rejects.toThrow(/key/); expect(await enterLocal(db, accessKey(), {})).toHaveLength(43);
     delete process.env.RM_LOCAL; delete process.env.RM_ACCESS_KEY_FILE;
+  });
+});
+
+describe('the small screen of a running build', () => {
+  it('reads the finished scenes out of a half-written script', () => {
+    const half = '{"title":"x","scenes":[{"heading":"ראשון","narration":"שלום \\"עולם\\"","visual":{}},{"heading":"שני","narration":"חצי מש';
+    expect(scenesSoFar(half)).toEqual([{ heading: 'ראשון', text: 'שלום "עולם"' }, { heading: 'שני', text: 'חצי מש' }]);
+    expect(scenesSoFar('{"title":"heading"')).toEqual([]);
+  });
+  it('follows what the writer does, also when a letter is cut between two chunks', () => {
+    const got: Array<{ kind: string; text: string }> = []; const feed = followStream((d) => got.push(d));
+    const line = (o: unknown) => Buffer.from(`${JSON.stringify(o)}\n`);
+    const all = Buffer.concat([line({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'WebSearch', input: { query: 'לידים' } }, { type: 'tool_use', name: 'WebFetch', input: { url: 'https://www.a.co.il/x' } }] } }), Buffer.from('noise\n'), line({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: '{"scenes":[{"heading":"א"' } } })]);
+    for (let i = 0; i < all.length; i += 7) feed(all.subarray(i, i + 7));
+    expect(got.map((x) => [x.kind, x.text.slice(0, 20)])).toEqual([['search', 'לידים'], ['read', 'a.co.il'], ['write', '{"scenes":[{"heading']]);
+  });
+  it('knows the scene, the time left and nothing after the build', () => {
+    startLive('t1'); setLive('t1', { ends: [2000, 5000], scenes: [{ heading: 'a' }, { heading: 'b' }] });
+    setFrame('t1', 0, 150); const v = liveView('t1', Date.now() + 10_000)!; expect([v.scene, v.secondsLeft, v.shot]).toEqual([null, null, null]);
+    setFrame('t1', 75, 150); const w = liveView('t1', Date.now() + 10_000)!; expect(w.scene).toBe(2); expect(w.secondsLeft).toBeGreaterThanOrEqual(9); expect(w.secondsLeft).toBeLessThanOrEqual(11);
+    endLive('t1'); expect(liveView('t1')).toBeNull();
+  });
+  it('clears the temp folder of a build whose program is gone, and only that', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'live-test-'));
+    const make = (n: string, pid?: string) => { fs.mkdirSync(path.join(tmp, n)); if (pid) fs.writeFileSync(path.join(tmp, n, 'owner.pid'), pid); };
+    make('rm-studio-aaaaaa', '99999999'); make('rm-studio-bbbbbb', String(process.ppid)); make('rm-studio-writer'); make('other-cccccc', '99999999');
+    expect(clearDeadWork(tmp)).toBe(1); expect(fs.readdirSync(tmp).sort()).toEqual(['other-cccccc', 'rm-studio-bbbbbb', 'rm-studio-writer']);
+    fs.rmSync(tmp, { recursive: true });
+  });
+  it('copies the newest frame on its way to FFmpeg into one file, and the frame still arrives whole', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'live test ')); const out = path.join(tmp, 'live.jpg'); const got = path.join(tmp, 'got');
+    const child = `const fs=require('fs');process.stdin.pipe(fs.createWriteStream(${JSON.stringify(got)}))`;
+    const main = `import {spawn} from 'node:child_process'; const p=spawn(process.execPath,['-e',${JSON.stringify(child)},'image2pipe'],{stdio:['pipe','inherit','inherit']}); const f=(n)=>{const b=Buffer.alloc(5000,n);b[0]=0xff;b[1]=0xd8;return b}; p.stdin.write(f(1)); setTimeout(()=>{p.stdin.write(f(2));p.stdin.end()},120);`;
+    const r = spawnSync(process.execPath, ['--import', pathToFileURL(path.resolve('rm/live-tap.mjs')).href, '--input-type=module', '-e', main], { env: { ...process.env, RM_LIVE_FRAME: out, RM_LIVE_EVERY_MS: '50' }, encoding: 'utf8' });
+    expect(r.stderr).toBe(''); expect(fs.statSync(got).size).toBe(10_000); expect(fs.readFileSync(out)[100]).toBe(2); expect(fs.readdirSync(tmp).sort()).toEqual(['got', 'live.jpg']);
+    fs.rmSync(tmp, { recursive: true });
   });
 });

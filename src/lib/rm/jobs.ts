@@ -12,7 +12,8 @@ import { recordUsage } from '../services/usage';
 import { getAdapters } from '../providers/registry';
 import { storage } from '../storage';
 import { durationMs, speechParts, cleanVoice } from './audio';
-import { ClaudeError } from './claude';
+import { ClaudeError, type Doing } from './claude';
+import { endLive, scenesSoFar, setFrame, setLive, startLive } from './live';
 import { buildShort } from './pipeline';
 import { advance, getShort, patchShort, type ShortRow } from './service';
 import { getSettings } from './settings';
@@ -30,6 +31,8 @@ function forShort(fn: (ctx: JobContext, s: ShortRow, work: string) => Promise<Re
     const id = (ctx.job.payload as { shortId: string }).shortId;
     const s = await getShort(ctx.db, ctx.job.orgId, id);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rm-studio-'));
+    fs.writeFileSync(path.join(work, 'owner.pid'), String(process.pid)); // lets the next start clear this folder if the computer goes down
+    startLive(id);
     let last = 0.01;
     const beat = setInterval(() => { void ctx.progress(last).catch(() => {}); }, 30_000);
     const progress = ctx.progress;
@@ -43,7 +46,7 @@ function forShort(fn: (ctx: JobContext, s: ShortRow, work: string) => Promise<Re
       }
       throw Object.assign(e as Error, { retryable: false });
     } finally {
-      clearInterval(beat);
+      clearInterval(beat); endLive(id);
       if (!process.env.RM_KEEP_WORK) fs.rmSync(work, { recursive: true, force: true });
     }
   };
@@ -72,7 +75,8 @@ const script = forShort(async (ctx, s, work) => {
   const brief = brand ? [`Client: ${brand.name}`, brand.voice, brand.guidelines].filter(Boolean).join('\n') : st.brief;
   const input = { kind: s.inputKind as 'topic', text, language, seconds: s.seconds, brief, codeWord: brand ? undefined : st.codeWord, images };
   const before = s.script ? scriptSchema.parse(s.script) : null;
-  const next = note && before ? await reviseScript(input, before, note, !!s.voiceAssetId, ctx.signal) : await writeScript(input, ctx.signal);
+  const onDoing = (x: Doing) => setLive(s.id, x.kind === 'write' ? { doing: { kind: 'write', text: '' }, scenes: scenesSoFar(x.text) } : { doing: x });
+  const next = note && before ? await reviseScript(input, before, note, !!s.voiceAssetId, ctx.signal, onDoing) : await writeScript(input, ctx.signal, onDoing);
   if (ctx.signal.aborted) throw new Error('canceled');
   const saidChanged = !!before && narrationOf(before) !== narrationOf(next);
   const lostVoice = saidChanged && !!s.voiceAssetId && s.inputKind !== 'recording';
@@ -95,13 +99,16 @@ const build = forShort(async (ctx, s, work) => {
     const images: Record<string, string> = {};
     for (const id of ids) { const f = await localFile(ctx, id).catch(() => null); if (f) images[id] = f; }
     let saved = 0;
+    const livePicture = path.join(work, 'live.jpg');
+    setLive(s.id, { file: livePicture, scenes: sc.scenes.map((x) => ({ heading: x.heading, text: x.narration })) });
     const r = await buildShort({
       script: sc, language: s.language as 'he', template: s.template as TemplateId, work, signal: ctx.signal,
       voice: s.voiceMode !== 'none' && s.voiceAssetId ? { file: await localFile(ctx, s.voiceAssetId), words: (s.voiceWords as Word[] | null) ?? undefined } : null,
       presenter: s.presenterAssetId ? { file: await localFile(ctx, s.presenterAssetId), faceY: s.presenterFaceY } : null,
       music: s.music === 'none' ? null : { mood: s.music as 'inspiring', seed: parseInt(s.id.slice(0, 6), 16) || 1 },
       logo: brand?.logoAssetId ? await localFile(ctx, brand.logoAssetId).catch(() => null) : null, images,
-      quality: (process.env.RM_QUALITY as 'looks') || 'looks',
+      quality: (process.env.RM_QUALITY as 'looks') || 'looks', livePicture,
+      onTiming: (t) => setLive(s.id, { ends: t.scenes.map((x) => x.end) }), onFrame: (n, of) => setFrame(s.id, n, of),
       onStage: async (stage, p) => { if (stage !== 'render' || Date.now() - saved > 1500) { saved = Date.now(); await patchShort(ctx.db, s.id, { stage, progress: p }); await ctx.progress(p); } },
     });
     if (ctx.signal.aborted) throw new Error('canceled');

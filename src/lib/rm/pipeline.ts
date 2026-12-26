@@ -29,6 +29,10 @@ export interface BuildInput {
   skipLayoutCheck?: boolean;
   signal?: AbortSignal;
   onStage?: (s: Stage, p: number) => void | Promise<void>;
+  /** For the small screen that shows the video while it is being built. */
+  onTiming?: (t: Timing) => void;
+  onFrame?: (done: number, total: number) => void;
+  livePicture?: string;
 }
 export interface BuildResult { video: string; thumb: string; srt: string; timing: Timing; captions: Caption[]; qa: QaCheck[] }
 
@@ -55,6 +59,7 @@ export async function buildShort(o: BuildInput): Promise<BuildResult> {
     level = await levels(voice);
   } else timing = timingEstimate(o.script);
 
+  o.onTiming?.(timing);
   await stage('compose', 0.12);
   let music: string | null = null; let musicVolume = 0.13;
   if (o.music) {
@@ -81,7 +86,7 @@ export async function buildShort(o: BuildInput): Promise<BuildResult> {
 
   await stage('render', 0.25);
   const raw = path.join(o.work, 'raw.mp4');
-  await renderProject(project, raw, { quality: o.quality, signal: o.signal, onProgress: (p) => { void o.onStage?.('render', 0.25 + p * 0.6); } });
+  await renderProject(project, raw, { quality: o.quality, signal: o.signal, livePicture: o.livePicture, onFrame: o.onFrame, onProgress: (p) => { void o.onStage?.('render', 0.25 + p * 0.6); } });
 
   await stage('master', 0.87);
   const video = path.join(o.work, 'final.mp4');
