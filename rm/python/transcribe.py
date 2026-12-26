@@ -4,6 +4,12 @@ import json
 import os
 import sys
 
+# The model stays inside the project folder (data/models), so the whole studio can be moved as one folder.
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("HF_HOME", os.path.join(ROOT, "data", "models"))
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+
 
 def add_cuda_dlls():
     """pip's nvidia-* wheels keep their DLLs inside site-packages; Windows has to be told where."""

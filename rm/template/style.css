@@ -153,7 +153,7 @@ h3 { font-weight: 900; font-size: 46px; line-height: 1.15; text-align: center; }
 .metric { position: absolute; left: 90px; top: 1002px; width: 900px; height: 60px; display: flex; justify-content: center; z-index: 5; } .metric-in { display: flex; gap: 16px; align-items: baseline; } .metric b { font: 900 46px 'RM Mono', 'Heebo', monospace; color: #4338ca; } .metric span { font-weight: 800; font-size: 34px; color: #475569; }
 .cap { position: absolute; left: 40px; width: 1000px; height: 100px; display: flex; justify-content: center; align-items: center; z-index: 9; }
 .cap > div { max-width: 1000px; height: 100px; line-height: 94px; padding: 0 40px; border-radius: 50px; background: #fff; font-weight: 900; font-size: 62px; white-space: nowrap; box-shadow: 0 12px 34px rgba(30, 27, 75, .28); overflow: hidden; } .cap em { font-style: normal; color: #5b50f0; }
-.t-story .scene-in { padding-bottom: 34px; } .t-story .cap { top: 1072px; } .t-avatar .cap { top: 960px; }
+.t-story .scene-in { padding-bottom: 34px; } .t-story .cap { top: 1096px; } .t-story .metric { top: 1004px; } .metric b[dir='rtl'] { font-family: 'Heebo'; } .t-avatar .cap { top: 960px; }
 #orb { position: absolute; left: 0; top: 1120px; width: 1080px; height: 800px; }
 #seam { position: absolute; left: 0; right: 0; top: 1009px; height: 6px; background: var(--accent); z-index: 7; }
 #stage { position: absolute; left: 0; top: 1010px; width: 1080px; height: 910px; background: #d9d9e1; z-index: 3; overflow: hidden; }

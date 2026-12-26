@@ -91,8 +91,8 @@ ${metric}`,
       case 'counter': {
         // The count starts early, so the card is never empty, and lands when the number is spoken.
         const said = spoken(v.cue) ?? start + 1.3;
-        const from = r(Math.max(start + 0.2, Math.min(said - 0.9, start + dur * 0.3, end - 1.8)));
-        const d = r(Math.min(2.6, Math.max(0.7, Math.min(said + 0.15, end - 0.7) - from)));
+        const from = r(start + 0.25);
+        const d = r(Math.max(0.7, Math.min(said + 0.15, end - 0.7) - from));
         sfx.push({ sound: 'riser', at: from, volume: 0.35 }, { sound: 'ding', at: from + d, volume: 0.4 });
         const dec = Number.isInteger(v.to) ? 0 : 1;
         return `<div class="big ${v.tone}">${v.icon ? `<div class="halo" ${at(start + 0.1, 'pop')}>${ic(v.icon)}</div>` : ''}

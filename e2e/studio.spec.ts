@@ -14,7 +14,7 @@ async function register(page: Page, name: string): Promise<string> {
   await page.fill('input[type=email]', email);
   await page.fill('input[type=password]', PASSWORD);
   await page.click('button[type=submit]');
-  await page.waitForURL('**/dashboard');
+  await page.waitForURL('**/shorts');
   return email;
 }
 

@@ -188,7 +188,7 @@ function CostStep({ s, kind, busy, go }: { s: Short; kind: 'voice' | 'avatar'; b
   return (
     <div className="max-w-xl"><Panel tone="warn">
       <h2 className="font-display text-lg font-bold">{kind === 'voice' ? d.cost.voice : d.cost.avatar}</h2>
-      <p className="tc font-display my-3 text-3xl font-extrabold text-accent-2" dir="auto">{amount}</p>
+      <p className="font-display my-3 text-3xl font-extrabold text-accent-2">{amount}</p>
       <p className="text-sm text-mute"><bdi>{q.detail}</bdi></p>{kind === 'avatar' && <p className="mt-2 text-sm text-ink-2">{d.cost.avatarNote}</p>}
       <div className="mt-4 flex flex-wrap gap-2"><button className="btn btn-primary" disabled={!!busy} onClick={() => go('quote', { kind, approve: true, amount: q.amount })}>{fill(d.cost.approve, { n: amount })}</button><button className="btn btn-ghost" disabled={!!busy} onClick={() => go('quote', { kind, approve: false, amount: q.amount })}>{d.cost.decline}</button></div>
     </Panel></div>

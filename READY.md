@@ -1,0 +1,107 @@
+# READY: install Revenue Mind Video Studio on Windows
+
+Version 1. Tested on a clean copy on Linux (install, tests, start, crash restart, a full video from topic to approval, a test video). **The Windows shortcuts, the graphics card and the Hebrew speech model have not run on a real Windows computer yet.** The check in step 4 covers them.
+
+Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
+
+## What it needs
+
+| What | Version | Size |
+|---|---|---|
+| Windows 10 or 11, 64 bit | | about 6 GB free in total |
+| Node.js | 22.19 or newer | |
+| FFmpeg | 6 or newer | |
+| Python | 3.12 (3.10 to 3.13 work) | |
+| Git | any | |
+| Claude Code, signed in | any recent | writes the scripts on the owner's plan |
+| Packages of the app | exact versions in `package-lock.json` | 0.9 GB |
+| HyperFrames 0.10.75 and its Chrome | set by the app | 0.3 GB |
+| faster-whisper 1.2.1, ctranslate2 4.9.5 | `rm/python/requirements.txt` | 0.4 GB |
+| nvidia-cublas-cu12 12.8.4.1, nvidia-cudnn-cu12 9.10.2.21 (only with an NVIDIA card) | `rm/python/requirements-gpu.txt` | 1.6 GB |
+| Hebrew speech model `ivrit-ai/whisper-large-v3-turbo-ct2` | downloaded in step 3 into `data\models` | 1.6 GB |
+
+With little free space the installer leaves out the graphics card files first and says so. If it stops for space, delete nothing: report it.
+
+## Install
+
+PowerShell, one step at a time. Do not run it as administrator.
+
+**1. Programs.** Check each one first and install only what is missing:
+
+```powershell
+node --version; ffmpeg -version | Select-Object -First 1; py -3.12 --version; git --version; claude --version
+winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
+winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
+winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements
+```
+
+Open a new PowerShell window after installing, so the new programs are found.
+
+**2. The code**, into the folder that already exists on the Desktop and is empty:
+
+```powershell
+cd "$([Environment]::GetFolderPath('Desktop'))\Revenue Mind Video Studio"
+git clone --branch rm-video-studio --single-branch https://github.com/revenuemind/claude-code-local.git .
+```
+
+**3. Everything else.** It takes a while, mostly downloads. It can be run again at any time and continues from where it stopped:
+
+```powershell
+node scripts/rm/setup.mjs
+```
+
+It installs the packages, the frame browser and the speech recognition inside the folder, writes `.env.local` with a new random key, builds the dashboard, puts an "RM Video Studio" icon on the Desktop and starts the studio when Windows starts. To leave out the automatic start, add `--no-startup`.
+
+**4. Check, with a real test video:**
+
+```powershell
+npm run rm:check -- --video
+```
+
+It has to end with `RESULT: ready`. Lines that say `later` are not a fault. The video is `data\test-video.mp4`: open it and look that the Hebrew reads right to left, no text is cut, and there is music.
+
+**5. Check the speech recognition** on the words of a real recording (any Hebrew voice file):
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 rm\python\transcribe.py "C:\path\to\recording.m4a" he
+```
+
+The answer says `"device": "cuda"` when the graphics card is used and `"cpu"` when not. Both are fine.
+
+**6. Open the studio:**
+
+```powershell
+npm run rm:open
+```
+
+The browser opens on the dashboard, already signed in. From now on the Desktop icon does the same.
+
+**7. One video from a topic, end to end:** write a topic on the first page, press the gold button, and wait for the script. This proves that Claude Code answers from inside the studio. If it says Claude is signed out, open `claude` once, sign in, and press "try again".
+
+## Phone
+
+The owner's own steps, not the installer's: install Tailscale on the computer (`winget install --id Tailscale.Tailscale -e`) and on the phone, and sign in on both with the same account. Then open Settings in the studio, press "open phone access" and scan the code. Only the owner's devices can reach it.
+
+## Updating
+
+```powershell
+npm run rm:stop
+git pull
+node scripts/rm/setup.mjs
+npm run rm:open
+```
+
+Videos, recordings and settings stay: they are in `data`, `storage` and `Ready to publish`, which git does not touch.
+
+## If something fails
+
+- `data\studio.log` has the log of the studio.
+- Port 3090 taken: put another number in `PORT` in `.env.local`, then run step 3 again.
+- Speech recognition on the graphics card fails: put `RM_WHISPER_DEVICE='cpu'` in `.env.local`.
+- Remove the icon and the automatic start: `powershell -ExecutionPolicy Bypass -File scripts\rm\shortcuts.ps1 -Node x -Root . -Remove`
+
+## Rules for whoever installs
+
+- Never put keys, passwords, recordings or videos in git. This repository is public.
+- Do not commit or push from this computer.
+- Never publish, pay, or spend credits. The studio asks the owner for those itself.
