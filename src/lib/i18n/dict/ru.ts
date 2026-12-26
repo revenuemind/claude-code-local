@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 const ru: Dict = {
-  app: { name: 'AI Creator Studio', tagline: 'Шаблоны, код и ИИ-движки — одна продакшн-студия.' },
+  app: { name: 'Revenue Mind Video Studio', tagline: 'Шаблоны, код и ИИ-движки — одна продакшн-студия.' },
   common: {
     save: 'Сохранить', saving: 'Сохранение…', saved: 'Сохранено', cancel: 'Отмена', delete: 'Удалить', edit: 'Изменить', create: 'Создать', close: 'Закрыть',
     back: 'Назад', next: 'Далее', continue: 'Продолжить', confirm: 'Подтвердить', retry: 'Повторить', duplicate: 'Дублировать', export: 'Экспорт', import: 'Импорт',
@@ -71,7 +71,7 @@ const ru: Dict = {
     voiceover: 'Озвучка', voiceGenerate: 'Сгенерировать озвучку', voiceId: 'ID голоса', music: 'Музыка', musicGenerate: 'Сгенерировать музыку', musicPrompt: 'Промпт для музыки',
     jobs: 'Задачи', noJobs: 'Задач пока нет.', estimated: 'Оценочная стоимость', useThis: 'Использовать', progress: 'Прогресс', cancelJob: 'Отменить', retryJob: 'Повторить',
     jobStatus: { queued: 'В очереди', running: 'Выполняется', succeeded: 'Готово', failed: 'Ошибка', canceled: 'Отменено' },
-    jobTypes: { 'plan.generate': 'План', 'asset.image': 'Изображение', 'asset.video': 'Видео', 'asset.voice': 'Озвучка', 'asset.music': 'Музыка', 'render.video': 'Рендеринг', 'publish.post': 'Публикация' },
+    jobTypes: { 'plan.generate': 'План', 'asset.image': 'Изображение', 'asset.video': 'Видео', 'asset.voice': 'Озвучка', 'asset.music': 'Музыка', 'render.video': 'Рендеринг', 'publish.post': 'Публикация', 'short.script': 'Шортс: сценарий', 'short.build': 'Шортс: видео', 'short.voice': 'Шортс: голос', 'short.avatar': 'Шортс: аватар' },
     noMediaNeeded: 'Эта сцена состоит только из текста и моушн-графики.', manualHint: 'Провайдеры без официального API: создайте контент вне студии и загрузите сюда.',
   },
   editor: {

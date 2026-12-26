@@ -9,7 +9,7 @@ import type { DB } from '../db/client';
 import { jobs } from '../db/schema';
 import { assertCan, badRequest, notFound, type Actor } from '../services/context';
 
-export const JOB_TYPES = ['plan.generate', 'asset.image', 'asset.video', 'asset.voice', 'asset.music', 'render.video', 'publish.post'] as const;
+export const JOB_TYPES = ['plan.generate', 'asset.image', 'asset.video', 'asset.voice', 'asset.music', 'render.video', 'publish.post', 'short.script', 'short.build', 'short.voice', 'short.avatar'] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 export type JobRow = typeof jobs.$inferSelect;
 

@@ -1,11 +1,11 @@
 {
-  "name": "ai-creator-studio",
+  "name": "revenue-mind-video-studio",
   "version": "0.1.0",
   "private": true,
-  "description": "AI Creator Studio: templates, code-only motion graphics, AI engines and hybrid video production",
+  "description": "Revenue Mind Video Studio: from a topic, a script or a recording to a finished vertical video",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19"
   },
   "scripts": {
     "dev": "next dev -p 3000",
@@ -20,7 +20,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
-    "fonts:fetch": "node scripts/fetch-fonts.mjs"
+    "fonts:fetch": "node scripts/fetch-fonts.mjs",
+    "rm:video": "tsx --env-file-if-exists=.env.local scripts/rm/make-video.ts",
+    "rm:setup": "node scripts/rm/setup.mjs",
+    "rm:open": "node scripts/rm/open.mjs",
+    "rm:service": "node scripts/rm/service.mjs",
+    "rm:stop": "node scripts/rm/service.mjs --stop",
+    "rm:check": "tsx --env-file-if-exists=.env.local scripts/rm/check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -28,8 +34,10 @@
     "@electric-sql/pglite": "0.6.0",
     "@napi-rs/canvas": "1.2.0",
     "drizzle-orm": "0.45.4",
+    "hyperframes": "0.10.75",
     "next": "16.4.6",
     "pg": "8.23.1",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"

@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 const he: Dict = {
-  app: { name: 'AI Creator Studio', tagline: 'תבניות, קוד ומנועי AI — סטודיו הפקה אחד.' },
+  app: { name: 'Revenue Mind Video Studio', tagline: 'תבניות, קוד ומנועי AI — סטודיו הפקה אחד.' },
   common: {
     save: 'שמירה', saving: 'שומר…', saved: 'נשמר', cancel: 'ביטול', delete: 'מחיקה', edit: 'עריכה', create: 'יצירה', close: 'סגירה',
     back: 'חזרה', next: 'הבא', continue: 'המשך', confirm: 'אישור', retry: 'ניסיון חוזר', duplicate: 'שכפול', export: 'ייצוא', import: 'ייבוא',
@@ -71,7 +71,7 @@ const he: Dict = {
     voiceover: 'קריינות', voiceGenerate: 'הפקת קריינות', voiceId: 'מזהה קול', music: 'מוזיקה', musicGenerate: 'הפקת מוזיקה', musicPrompt: 'פרומפט מוזיקה',
     jobs: 'משימות', noJobs: 'עדיין אין משימות.', estimated: 'עלות משוערת', useThis: 'שימוש בזה', progress: 'התקדמות', cancelJob: 'ביטול', retryJob: 'ניסיון חוזר',
     jobStatus: { queued: 'בתור', running: 'רץ', succeeded: 'הושלם', failed: 'נכשל', canceled: 'בוטל' },
-    jobTypes: { 'plan.generate': 'תוכנית', 'asset.image': 'תמונה', 'asset.video': 'וידאו', 'asset.voice': 'קריינות', 'asset.music': 'מוזיקה', 'render.video': 'רינדור', 'publish.post': 'פרסום' },
+    jobTypes: { 'plan.generate': 'תוכנית', 'asset.image': 'תמונה', 'asset.video': 'וידאו', 'asset.voice': 'קריינות', 'asset.music': 'מוזיקה', 'render.video': 'רינדור', 'publish.post': 'פרסום', 'short.script': 'שורט: תסריט', 'short.build': 'שורט: סרטון', 'short.voice': 'שורט: קול', 'short.avatar': 'שורט: הזמנת אווטר' },
     noMediaNeeded: 'סצנה זו היא טקסט וגרפיקה בתנועה בלבד.', manualHint: 'ספקים ללא API רשמי: הפיקו מחוץ לסטודיו והעלו כאן.',
   },
   editor: {

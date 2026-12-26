@@ -1,7 +1,7 @@
 import type { Dict } from './en';
 
 const ar: Dict = {
-  app: { name: 'AI Creator Studio', tagline: 'قوالب وبرمجة ومحركات ذكاء اصطناعي — استوديو إنتاج واحد.' },
+  app: { name: 'Revenue Mind Video Studio', tagline: 'قوالب وبرمجة ومحركات ذكاء اصطناعي — استوديو إنتاج واحد.' },
   common: {
     save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'تم الحفظ', cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', create: 'إنشاء', close: 'إغلاق',
     back: 'رجوع', next: 'التالي', continue: 'متابعة', confirm: 'تأكيد', retry: 'إعادة المحاولة', duplicate: 'تكرار', export: 'تصدير', import: 'استيراد',
@@ -71,7 +71,7 @@ const ar: Dict = {
     voiceover: 'التعليق الصوتي', voiceGenerate: 'توليد التعليق الصوتي', voiceId: 'معرّف الصوت', music: 'الموسيقى', musicGenerate: 'توليد الموسيقى', musicPrompt: 'وصف الموسيقى',
     jobs: 'المهام', noJobs: 'لا توجد مهام بعد.', estimated: 'التكلفة التقديرية', useThis: 'استخدم هذا', progress: 'التقدم', cancelJob: 'إلغاء', retryJob: 'إعادة المحاولة',
     jobStatus: { queued: 'في الانتظار', running: 'قيد التنفيذ', succeeded: 'اكتمل', failed: 'فشل', canceled: 'أُلغي' },
-    jobTypes: { 'plan.generate': 'خطة', 'asset.image': 'صورة', 'asset.video': 'فيديو', 'asset.voice': 'تعليق صوتي', 'asset.music': 'موسيقى', 'render.video': 'تصيير', 'publish.post': 'نشر' },
+    jobTypes: { 'plan.generate': 'خطة', 'asset.image': 'صورة', 'asset.video': 'فيديو', 'asset.voice': 'تعليق صوتي', 'asset.music': 'موسيقى', 'render.video': 'تصيير', 'publish.post': 'نشر', 'short.script': 'قصير: نص', 'short.build': 'قصير: فيديو', 'short.voice': 'قصير: صوت', 'short.avatar': 'قصير: أفاتار' },
     noMediaNeeded: 'هذا المشهد نص ورسوم متحركة فقط.', manualHint: 'المزودون بلا واجهة برمجة رسمية: ولّد المحتوى خارجيًا ثم ارفعه هنا.',
   },
   editor: {

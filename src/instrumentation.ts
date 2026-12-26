@@ -9,5 +9,7 @@ export async function register() {
   if (process.env.NEXT_PHASE === 'phase-production-build') return;
   const { getDb } = await import('./lib/db/client');
   const { startWorker } = await import('./lib/jobs/runtime');
-  startWorker(await getDb());
+  const db = await getDb();
+  if (!process.env.DATABASE_URL) { const { recoverShorts } = await import('./lib/rm/service'); await recoverShorts(db).catch((e) => console.error('[shorts] recovery', e)); }
+  startWorker(db);
 }

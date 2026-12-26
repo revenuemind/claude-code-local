@@ -2,7 +2,7 @@ import type { Dict } from './en';
 
 /** Amharic translation. Machine-assisted; recommended for review by a native speaker before launch. */
 const am: Dict = {
-  app: { name: 'AI Creator Studio', tagline: 'አብነቶች፣ ኮድ እና የAI ሞተሮች — አንድ የምርት ስቱዲዮ።' },
+  app: { name: 'Revenue Mind Video Studio', tagline: 'አብነቶች፣ ኮድ እና የAI ሞተሮች — አንድ የምርት ስቱዲዮ።' },
   common: {
     save: 'አስቀምጥ', saving: 'በማስቀመጥ ላይ…', saved: 'ተቀምጧል', cancel: 'ሰርዝ', delete: 'አጥፋ', edit: 'አርትዕ', create: 'ፍጠር', close: 'ዝጋ',
     back: 'ተመለስ', next: 'ቀጣይ', continue: 'ቀጥል', confirm: 'አረጋግጥ', retry: 'እንደገና ሞክር', duplicate: 'አባዛ', export: 'ላክ', import: 'አስገባ',
@@ -72,7 +72,7 @@ const am: Dict = {
     voiceover: 'የድምፅ ትረካ', voiceGenerate: 'ትረካ አመንጭ', voiceId: 'የድምፅ መለያ', music: 'ሙዚቃ', musicGenerate: 'ሙዚቃ አመንጭ', musicPrompt: 'የሙዚቃ መመሪያ',
     jobs: 'ሥራዎች', noJobs: 'እስካሁን ሥራ የለም።', estimated: 'የተገመተ ወጪ', useThis: 'ይህን ተጠቀም', progress: 'ሂደት', cancelJob: 'ሰርዝ', retryJob: 'እንደገና ሞክር',
     jobStatus: { queued: 'በወረፋ', running: 'በሂደት ላይ', succeeded: 'ተጠናቋል', failed: 'አልተሳካም', canceled: 'ተሰርዟል' },
-    jobTypes: { 'plan.generate': 'ዕቅድ', 'asset.image': 'ምስል', 'asset.video': 'ቪዲዮ', 'asset.voice': 'ትረካ', 'asset.music': 'ሙዚቃ', 'render.video': 'ማቅረብ', 'publish.post': 'ማተም' },
+    jobTypes: { 'plan.generate': 'ዕቅድ', 'asset.image': 'ምስል', 'asset.video': 'ቪዲዮ', 'asset.voice': 'ትረካ', 'asset.music': 'ሙዚቃ', 'render.video': 'ማቅረብ', 'publish.post': 'ማተም', 'short.script': 'አጭር: ጽሑፍ', 'short.build': 'አጭር: ቪዲዮ', 'short.voice': 'አጭር: ድምፅ', 'short.avatar': 'አጭር: አቫታር' },
     noMediaNeeded: 'ይህ ትዕይንት ጽሑፍ እና ሞሽን ግራፊክስ ብቻ ነው።', manualHint: 'ይፋዊ API የሌላቸው አቅራቢዎች፡ ውጭ አመንጭተው እዚህ ይስቀሉ።',
   },
   editor: {

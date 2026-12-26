@@ -1,0 +1,3 @@
+# Speech recognition. Installed into .venv by scripts/rm/setup.mjs.
+faster-whisper==1.2.1
+ctranslate2==4.9.5

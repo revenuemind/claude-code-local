@@ -321,3 +321,45 @@ export const appSettings = pgTable('app_settings', {
   scope: text('scope').notNull().default('global'),
   value: jsonb('value').$type<unknown>().notNull(),
 }, (t) => [primaryKey({ columns: [t.key, t.scope] })]);
+
+// ───────────────────────── RM shorts ─────────────────────────
+
+export const rmShorts = pgTable('rm_shorts', {
+  id: id(),
+  orgId: text('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  createdBy: text('created_by'),
+  status: text('status').notNull(), // see STATUSES in lib/rm/types.ts
+  stage: text('stage'),
+  progress: real('progress').notNull().default(0),
+  jobId: text('job_id'),
+  error: text('error'),
+  title: text('title').notNull(),
+  inputKind: text('input_kind').notNull(), // topic | script | recording
+  inputText: text('input_text').notNull().default(''),
+  language: text('language').notNull().default('he'),
+  seconds: integer('seconds').notNull().default(40),
+  writer: text('writer').notNull().default('claude'), // claude | offline
+  template: text('template').notNull().default('tech-story'),
+  voiceMode: text('voice_mode').notNull().default('recording'), // recording | elevenlabs | none
+  voiceAssetId: text('voice_asset_id'),
+  voiceWords: jsonb('voice_words').$type<Array<{ text: string; start: number; end: number }>>(),
+  presenterAssetId: text('presenter_asset_id'),
+  presenterFaceY: integer('presenter_face_y').notNull().default(420),
+  brandId: text('brand_id'),
+  music: text('music').notNull().default('inspiring'), // mood | none
+  imageAssetIds: jsonb('image_asset_ids').$type<string[]>().notNull().default([]),
+  script: jsonb('script').$type<Record<string, unknown>>(),
+  timing: jsonb('timing').$type<Record<string, unknown>>(),
+  quotes: jsonb('quotes').$type<Array<Record<string, unknown>>>().notNull().default([]),
+  avatarOrder: jsonb('avatar_order').$type<Record<string, unknown>>(),
+  videoAssetId: text('video_asset_id'),
+  thumbAssetId: text('thumb_asset_id'),
+  srt: text('srt'),
+  qa: jsonb('qa').$type<Array<Record<string, unknown>>>(),
+  versions: jsonb('versions').$type<Array<{ videoAssetId: string; at: string; note?: string }>>().notNull().default([]),
+  notes: jsonb('notes').$type<Array<{ at: string; text: string }>>().notNull().default([]),
+  exportDir: text('export_dir'),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index('rm_shorts_org_idx').on(t.orgId, t.updatedAt)]);

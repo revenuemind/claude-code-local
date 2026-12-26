@@ -6,11 +6,13 @@ import { currentActor, currentLocale } from '@/lib/server/session';
 import { dirOf } from '@/lib/i18n/config';
 
 export const metadata: Metadata = {
-  title: 'AI Creator Studio',
-  description: 'Create, edit and publish videos with templates, code and AI engines.',
+  title: 'Revenue Mind Video Studio',
+  description: 'From a topic, a script or a recording to a finished vertical video.',
+  appleWebApp: { capable: true, title: 'RM Studio', statusBarStyle: 'black-translucent' },
+  icons: { icon: '/brand/icon-192.png', apple: '/brand/icon-180.png' },
 };
 
-export const viewport: Viewport = { themeColor: '#07070b', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#090a0c', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const actor = await currentActor().catch(() => null);

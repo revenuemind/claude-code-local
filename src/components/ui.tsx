@@ -99,7 +99,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 end-4 z-[60] flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-24 end-4 z-[60] lg:bottom-4 flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={cx('pointer-events-auto card px-4 py-3 text-sm shadow-2xl', t.kind === 'error' && 'border-bad/40 text-bad', t.kind === 'ok' && 'border-ok/40')}>{t.text}</div>
         ))}

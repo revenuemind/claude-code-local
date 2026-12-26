@@ -25,6 +25,7 @@ import { refreshTokens, type OAuthPlatform } from '../publishing/oauth';
 import { encryptSecret } from '../security/crypto';
 import type { Aspect } from '../templates/types';
 import type { Composition } from '../composition/types';
+import { SHORT_HANDLERS } from '../rm/jobs';
 
 export interface JobContext {
   db: DB;
@@ -272,6 +273,7 @@ export const HANDLERS = {
   'asset.music': assetMusic,
   'render.video': renderVideo,
   'publish.post': publishPost,
+  ...SHORT_HANDLERS,
 } satisfies Record<string, Handler>;
 
 export { probe };

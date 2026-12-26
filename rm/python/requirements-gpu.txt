@@ -1,0 +1,3 @@
+# Only with an NVIDIA graphics card (about 1.6 GB on disk).
+nvidia-cublas-cu12==12.8.4.1
+nvidia-cudnn-cu12==9.10.2.21

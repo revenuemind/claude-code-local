@@ -1,6 +1,6 @@
 /** English UI strings — the source of truth. Every other locale must match this shape exactly (enforced by TypeScript and tests). */
 const en = {
-  app: { name: 'AI Creator Studio', tagline: 'Templates, code and AI engines — one production studio.' },
+  app: { name: 'Revenue Mind Video Studio', tagline: 'Templates, code and AI engines — one production studio.' },
   common: {
     save: 'Save', saving: 'Saving…', saved: 'Saved', cancel: 'Cancel', delete: 'Delete', edit: 'Edit', create: 'Create', close: 'Close',
     back: 'Back', next: 'Next', continue: 'Continue', confirm: 'Confirm', retry: 'Retry', duplicate: 'Duplicate', export: 'Export', import: 'Import',
@@ -70,7 +70,7 @@ const en = {
     voiceover: 'Voiceover', voiceGenerate: 'Generate voiceover', voiceId: 'Voice ID', music: 'Music', musicGenerate: 'Generate music', musicPrompt: 'Music prompt',
     jobs: 'Jobs', noJobs: 'No jobs yet.', estimated: 'Estimated cost', useThis: 'Use this', progress: 'Progress', cancelJob: 'Cancel', retryJob: 'Retry',
     jobStatus: { queued: 'Queued', running: 'Running', succeeded: 'Done', failed: 'Failed', canceled: 'Canceled' },
-    jobTypes: { 'plan.generate': 'Plan', 'asset.image': 'Image', 'asset.video': 'Video', 'asset.voice': 'Voiceover', 'asset.music': 'Music', 'render.video': 'Render', 'publish.post': 'Publish' },
+    jobTypes: { 'plan.generate': 'Plan', 'asset.image': 'Image', 'asset.video': 'Video', 'asset.voice': 'Voiceover', 'asset.music': 'Music', 'render.video': 'Render', 'publish.post': 'Publish', 'short.script': 'Short: script', 'short.build': 'Short: video', 'short.voice': 'Short: voice', 'short.avatar': 'Short: avatar order' },
     noMediaNeeded: 'This scene is text and motion graphics only.', manualHint: 'Providers without an official API: generate externally, then upload here.',
   },
   editor: {

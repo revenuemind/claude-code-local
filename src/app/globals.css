@@ -3,19 +3,19 @@
 
 /* Design tokens — premium dark production environment. */
 @theme {
-  --color-bg: #07070b;
-  --color-panel: #0e0e15;
-  --color-panel-2: #14141d;
-  --color-panel-3: #1b1b27;
-  --color-line: #262634;
-  --color-line-2: #33334a;
-  --color-ink: #ececf3;
-  --color-ink-2: #b4b4c6;
-  --color-mute: #82829a;
-  --color-accent: #8b6cff;
-  --color-accent-2: #b48cff;
-  --color-accent-ink: #0b0618;
-  --color-cyan: #38d6f5;
+  --color-bg: #090a0c;
+  --color-panel: #101316;
+  --color-panel-2: #171b1f;
+  --color-panel-3: #20262b;
+  --color-line: #262d33;
+  --color-line-2: #3a444c;
+  --color-ink: #f3f0e8;
+  --color-ink-2: #bcc3c6;
+  --color-mute: #8b969c;
+  --color-accent: #d9bd7c;
+  --color-accent-2: #f0dcae;
+  --color-accent-ink: #1a1509;
+  --color-cyan: #4fb8b2;
   --color-ok: #34d399;
   --color-warn: #fbbf24;
   --color-bad: #f87171;
@@ -25,7 +25,7 @@
 }
 
 :root { color-scheme: dark; }
-html[lang='he'] { --font-sans: 'Rubik', 'Heebo', 'Inter', sans-serif; --font-display: 'Rubik', 'Heebo', sans-serif; }
+html[lang='he'] { --font-sans: 'Heebo', 'Inter', sans-serif; --font-display: 'Heebo', sans-serif; }
 html[lang='ar'] { --font-sans: 'Cairo', 'Inter', sans-serif; --font-display: 'Cairo', sans-serif; }
 html[lang='am'] { --font-sans: 'Noto Sans Ethiopic', 'Inter', sans-serif; --font-display: 'Noto Sans Ethiopic', 'Inter', sans-serif; }
 
@@ -42,20 +42,20 @@ body {
 /* Subtle studio backdrop */
 .studio-glow {
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(139, 108, 255, 0.12), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(56, 214, 245, 0.07), transparent 60%),
+    radial-gradient(1200px 600px at 10% -10%, rgba(217, 189, 124, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(79, 184, 178, 0.07), transparent 60%),
     var(--color-bg);
 }
 
 .card { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: var(--radius-xl2); }
 .card-hover { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
-.card-hover:hover { border-color: var(--color-line-2); transform: translateY(-2px); box-shadow: 0 12px 40px -20px rgba(139, 108, 255, 0.45); }
+.card-hover:hover { border-color: var(--color-line-2); transform: translateY(-2px); box-shadow: 0 12px 40px -20px rgba(217, 189, 124, 0.45); }
 
 .field {
   width: 100%; background: var(--color-panel-2); border: 1px solid var(--color-line); border-radius: 0.7rem;
   padding: 0.55rem 0.75rem; color: var(--color-ink); font-size: 0.875rem; outline: none; transition: border-color .15s, box-shadow .15s;
 }
-.field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(139, 108, 255, 0.2); }
+.field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(217, 189, 124, 0.2); }
 .field::placeholder { color: var(--color-mute); }
 select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--color-mute) 50%), linear-gradient(135deg, var(--color-mute) 50%, transparent 50%); background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-inline-end: 2rem; }
 [dir='rtl'] select.field { background-position: 16px 55%, 11px 55%; }
@@ -69,13 +69,13 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .btn-ghost { background: transparent; border: 1px solid var(--color-line); color: var(--color-ink); }
 .btn-ghost:hover:not(:disabled) { background: var(--color-panel-2); border-color: var(--color-line-2); }
 .btn-soft { background: var(--color-panel-3); color: var(--color-ink); }
-.btn-soft:hover:not(:disabled) { background: #232332; }
+.btn-soft:hover:not(:disabled) { background: #2a3238; }
 .btn-danger { background: rgba(248, 113, 113, 0.12); color: var(--color-bad); border: 1px solid rgba(248, 113, 113, 0.25); }
 .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.78rem; border-radius: 0.55rem; }
 .btn-icon { padding: 0.4rem; }
 
 .badge { display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 999px; padding: 0.12rem 0.55rem; font-size: 0.7rem; font-weight: 600; border: 1px solid var(--color-line); color: var(--color-ink-2); background: var(--color-panel-2); }
-.badge-accent { color: var(--color-accent-2); border-color: rgba(139, 108, 255, 0.35); background: rgba(139, 108, 255, 0.1); }
+.badge-accent { color: var(--color-accent-2); border-color: rgba(217, 189, 124, 0.35); background: rgba(217, 189, 124, 0.1); }
 .badge-ok { color: var(--color-ok); border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.08); }
 .badge-warn { color: var(--color-warn); border-color: rgba(251, 191, 36, 0.3); background: rgba(251, 191, 36, 0.08); }
 .badge-bad { color: var(--color-bad); border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.08); }
@@ -84,7 +84,22 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .tab:hover { color: var(--color-ink); }
 .tab[aria-selected='true'] { color: var(--color-ink); background: var(--color-panel-3); }
 
-.scroll-thin { scrollbar-width: thin; scrollbar-color: #2b2b3c transparent; }
-.checker { background-image: repeating-conic-gradient(#15151e 0% 25%, #101017 0% 50%); background-size: 16px 16px; }
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #333d44 transparent; }
+.checker { background-image: repeating-conic-gradient(#15191c 0% 25%, #101316 0% 50%); background-size: 16px 16px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* ───────────── Short-video studio ───────────── */
+:focus-visible { outline: 2px solid var(--color-accent-2); outline-offset: 2px; }
+.btn-lg { padding: 0.85rem 1.35rem; font-size: 1rem; border-radius: 0.85rem; min-height: 3.1rem; }
+.field-lg { font-size: 1.05rem; line-height: 1.55; padding: 0.9rem 1rem; }
+textarea.field { resize: vertical; }
+/* A vertical frame with the gold seam that splits every RevenueMind video. */
+.frame { position: relative; overflow: hidden; aspect-ratio: 9 / 16; background: linear-gradient(180deg, #14181b, #0b0d0f); border: 1px solid var(--color-line); border-radius: 0.7rem; }
+.frame::after { content: ''; position: absolute; inset-inline: 0; top: 54%; height: 2px; background: linear-gradient(90deg, transparent, var(--color-accent-2), transparent); opacity: .9; }
+.frame:has(img)::after, .frame:has(video)::after { display: none; }
+.frame img, .frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tc { font-family: 'RM Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+@font-face { font-family: 'RM Mono'; src: url('/fonts/rm-mono-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@keyframes rm-pulse { 50% { opacity: .35; } }
+.rm-live { animation: rm-pulse 1.4s ease-in-out infinite; }

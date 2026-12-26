@@ -9,3 +9,6 @@ next-env.d.ts
 .env
 .env.local
 coverage/
+.venv/
+/Ready to publish/
+__pycache__/

@@ -19,7 +19,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     try {
       if (mode === 'register') await apiFetch('/api/auth/register', { body: { ...form, orgName: form.orgName || undefined, uiLocale: locale } });
       else await apiFetch('/api/auth/login', { body: { email: form.email, password: form.password } });
-      window.location.href = '/dashboard';
+      window.location.href = '/shorts';
     } catch (err) {
       setError(mode === 'login' ? t('auth.invalid') : (err as Error).message);
       setBusy(false);
@@ -29,7 +29,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden overflow-hidden border-e border-line lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(800px_500px_at_20%_20%,rgba(139,108,255,.25),transparent_60%),radial-gradient(700px_400px_at_80%_80%,rgba(56,214,245,.15),transparent_60%)]" />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(800px_500px_at_20%_20%,rgba(217,189,124,.25),transparent_60%),radial-gradient(700px_400px_at_80%_80%,rgba(79,184,178,.15),transparent_60%)]" />
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-cyan font-display text-lg font-black text-accent-ink">◆</div>
           <span className="font-display text-lg font-bold">{t('app.name')}</span>
@@ -42,7 +42,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             <li>✦ עברית · English · Русский · العربية · አማርኛ</li>
           </ul>
         </div>
-        <p className="text-xs text-mute">© AI Creator Studio</p>
+        <p className="text-xs text-mute">© RevenueMind</p>
       </section>
       <section className="flex flex-col items-center justify-center p-6">
         <div className="mb-6 flex w-full max-w-sm justify-end"><LanguageSwitcher /></div>
