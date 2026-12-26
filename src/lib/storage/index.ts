@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { Readable } from 'node:stream';
+import { fromRoot } from '../root';
 
 export interface StorageDriver {
   readonly kind: 'local' | 's3';
@@ -90,7 +91,7 @@ export function storage(): StorageDriver {
     if (!process.env.S3_BUCKET) throw new Error('S3_BUCKET is required when STORAGE_DRIVER=s3');
     driver = new S3Storage(process.env.S3_BUCKET);
   } else {
-    driver = new LocalStorage(process.env.STORAGE_DIR || path.resolve(process.cwd(), 'storage/data'));
+    driver = new LocalStorage(process.env.STORAGE_DIR || fromRoot('storage/data'));
   }
   return driver;
 }

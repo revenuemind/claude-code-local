@@ -12,9 +12,10 @@ import type { DB } from '../db/client';
 import { memberships, users } from '../db/schema';
 import { createSession, register } from '../services/auth';
 import { AppError } from '../services/context';
+import { fromRoot } from '../root';
 
 export const isLocal = () => process.env.RM_LOCAL === '1';
-const keyFile = () => process.env.RM_ACCESS_KEY_FILE || path.join(/* turbopackIgnore: true */ process.cwd(), 'data', 'access-key.txt');
+const keyFile = () => process.env.RM_ACCESS_KEY_FILE || fromRoot('data', 'access-key.txt');
 
 export function accessKey(): string {
   const f = keyFile();

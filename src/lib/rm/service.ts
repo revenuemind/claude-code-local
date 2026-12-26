@@ -19,6 +19,7 @@ import { claudePath } from './claude';
 import { getSettings } from './settings';
 import { narrationOf, scriptSchema, TEMPLATES, VOICE_MODES, type Quote, type Script, type ShortStatus } from './types';
 import { offlineScript } from './writer';
+import { fromRoot } from '../root';
 
 export type ShortRow = typeof rmShorts.$inferSelect;
 const MOODS = ['inspiring', 'uplifting', 'corporate', 'energetic', 'calm', 'cinematic', 'dramatic', 'none'] as const;
@@ -202,7 +203,7 @@ export async function decideQuote(db: DB, actor: Actor, id: string, input: unkno
 
 // ───────────────────────── Approval and export ─────────────────────────
 
-export const exportRoot = () => process.env.RM_EXPORT_DIR || path.join(process.cwd(), 'Ready to publish');
+export const exportRoot = () => process.env.RM_EXPORT_DIR || fromRoot('Ready to publish');
 const safeName = (s: string) => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 60).trim() || 'short';
 
 export function postText(script: Script): string {

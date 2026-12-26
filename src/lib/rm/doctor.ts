@@ -6,6 +6,7 @@ import { FFMPEG, FFPROBE } from '../media/ffmpeg';
 import { claudePath } from './claude';
 import { hyperframes } from './render';
 import { pythonPath } from './transcribe';
+import { fromRoot } from '../root';
 
 export interface Part { id: 'node' | 'ffmpeg' | 'browser' | 'claude' | 'speech' | 'disk' | 'phone'; ok: boolean; need: 'must' | 'nice'; detail: string }
 
@@ -50,10 +51,10 @@ export async function inspect(o: { speechLoad?: boolean } = {}): Promise<Part[]>
   const claude = claudePath();
   const cv = claude ? await out(/\.cmd$/i.test(claude) ? process.env.ComSpec || 'cmd.exe' : claude, /\.cmd$/i.test(claude) ? ['/d', '/c', claude, '--version'] : ['--version']) : null;
   const py = pythonPath();
-  const speech = py ? await out(py, ['-X', 'utf8', path.join(process.cwd(), 'rm', 'python', 'transcribe.py'), '--check', ...(o.speechLoad ? ['load'] : [])], o.speechLoad ? 1_800_000 : 60_000) : null;
+  const speech = py ? await out(py, ['-X', 'utf8', fromRoot('rm', 'python', 'transcribe.py'), '--check', ...(o.speechLoad ? ['load'] : [])], o.speechLoad ? 1_800_000 : 60_000) : null;
   const [maj, min] = process.versions.node.split('.').map(Number);
   let free = 0;
-  try { const s = fs.statfsSync(process.cwd()); free = (s.bavail * s.bsize) / 1e9; } catch { /* unknown */ }
+  try { const s = fs.statfsSync(fromRoot()); free = (s.bavail * s.bsize) / 1e9; } catch { /* unknown */ }
   const browserOk = !!browser && fs.existsSync(browser);
   return [
     { id: 'node', need: 'must', ok: maj > 22 || (maj === 22 && min >= 19), detail: process.versions.node },

@@ -4,8 +4,9 @@ import path from 'node:path';
 import { buildCaptions, type Caption } from './captions';
 import { esc, rich, sceneHtml, type SfxCue } from './scenes';
 import type { Script, TemplateId, Timing } from './types';
+import { fromRoot } from '../root';
 
-export const RM_DIR = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'rm');
+export const RM_DIR = fromRoot('rm');
 
 export interface ComposeInput {
   dir: string;

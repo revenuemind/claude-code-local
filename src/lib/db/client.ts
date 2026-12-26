@@ -4,10 +4,10 @@
  * zero-setup local development and tests. Both speak the same SQL dialect, so
  * the schema, migrations and queries are identical.
  */
-import path from 'node:path';
 import fs from 'node:fs';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
+import { fromRoot } from '../root';
 
 export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -15,7 +15,7 @@ interface DbHandle { db: DB; kind: 'postgres' | 'pglite'; close: () => Promise<v
 
 const g = globalThis as unknown as { __csDb?: Promise<DbHandle> };
 
-const MIGRATIONS = path.resolve(process.cwd(), 'drizzle');
+const MIGRATIONS = fromRoot('drizzle');
 
 export async function createDb(url = process.env.DATABASE_URL, opts: { migrate?: boolean } = {}): Promise<DbHandle> {
   if (url && /^postgres(ql)?:\/\//.test(url)) {
@@ -31,7 +31,7 @@ export async function createDb(url = process.env.DATABASE_URL, opts: { migrate?:
   }
   const { PGlite } = await import('@electric-sql/pglite');
   const { drizzle } = await import('drizzle-orm/pglite');
-  const dir = url?.startsWith('memory://') ? undefined : (url?.replace(/^pglite:\/\//, '') || process.env.PGLITE_DIR || path.resolve(process.cwd(), 'data/pglite'));
+  const dir = url?.startsWith('memory://') ? undefined : (url?.replace(/^pglite:\/\//, '') || process.env.PGLITE_DIR || fromRoot('data/pglite'));
   if (dir) fs.mkdirSync(dir, { recursive: true });
   const client = dir ? new PGlite(dir) : new PGlite();
   const db = drizzle(client, { schema }) as unknown as DB;

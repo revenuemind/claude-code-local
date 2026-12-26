@@ -1,8 +1,8 @@
 /** Runs the HyperFrames CLI that is installed with the app. Paths go in as arguments, so spaces in the folder name are safe. */
 import { spawn } from 'node:child_process';
-import path from 'node:path';
+import { fromRoot } from '../root';
 
-const CLI = () => path.join(/* turbopackIgnore: true */ process.cwd(), 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
+const CLI = () => fromRoot('node_modules', 'hyperframes', 'bin', 'hyperframes.mjs');
 
 export interface HfResult { code: number; stdout: string; stderr: string }
 

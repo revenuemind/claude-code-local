@@ -1,7 +1,6 @@
 /** Platform administration (platform admins only). */
 import { count, desc, eq, sql } from 'drizzle-orm';
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
 import { z } from 'zod';
 import type { DB } from '../db/client';
@@ -10,6 +9,7 @@ import { assertPlatformAdmin, badRequest, type Actor } from './context';
 import { audit, listAudit } from './audit';
 import { ffmpegAvailable } from '../media/ffmpeg';
 import { storage } from '../storage';
+import { fromRoot } from '../root';
 
 export async function overview(db: DB, actor: Actor) {
   assertPlatformAdmin(actor);
@@ -100,7 +100,7 @@ export async function health(db: DB) {
   const [hb] = await db.select().from(appSettings).where(eq(appSettings.key, 'worker.heartbeat')).limit(1);
   const at = hb ? new Date((hb.value as { at: string }).at) : null;
   out.worker = { ok: !!at && Date.now() - at.getTime() < 60_000, detail: at ? `last heartbeat ${at.toISOString()}` : 'no heartbeat yet' };
-  out.fonts = { ok: fs.existsSync(path.resolve(process.cwd(), 'public/fonts/manifest.json')) };
+  out.fonts = { ok: fs.existsSync(fromRoot('public/fonts/manifest.json')) };
   out.encryption = { ok: !!process.env.APP_ENCRYPTION_KEY || process.env.NODE_ENV !== 'production', detail: process.env.APP_ENCRYPTION_KEY ? 'configured' : 'development key' };
   return out;
 }

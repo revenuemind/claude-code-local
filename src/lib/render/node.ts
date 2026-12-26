@@ -13,10 +13,11 @@ import { renderFrame, type MediaSource, type Drawable } from './renderer';
 import { FFMPEG, probe, run } from '../media/ffmpeg';
 import { synthesizeMusic, encodeWav } from '../audio/synth';
 import { captionChunks } from './renderer';
+import { fromRoot } from '../root';
 
 let fontsRegistered = false;
 export function fontsDir(): string {
-  return process.env.FONTS_DIR || path.resolve(process.cwd(), 'public/fonts');
+  return process.env.FONTS_DIR || fromRoot('public/fonts');
 }
 export function registerFonts(): void {
   if (fontsRegistered) return;

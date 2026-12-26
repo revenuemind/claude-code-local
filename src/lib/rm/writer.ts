@@ -4,6 +4,7 @@ import path from 'node:path';
 import { askClaude, extractJson } from './claude';
 import { alignWords } from './align';
 import { narrationOf, scriptSchema, wordsOf, type Script, type Visual } from './types';
+import { fromRoot } from '../root';
 
 export interface WriteInput {
   kind: 'topic' | 'script' | 'recording';
@@ -17,7 +18,7 @@ export interface WriteInput {
   images: Array<{ id: string; name: string }>;
 }
 
-const icons = () => Object.keys(JSON.parse(fs.readFileSync(path.join(process.cwd(), 'rm', 'assets', 'icons.json'), 'utf8')) as object).join(', ');
+const icons = () => Object.keys(JSON.parse(fs.readFileSync(fromRoot('rm', 'assets', 'icons.json'), 'utf8')) as object).join(', ');
 
 const VISUALS = `Each scene has one "visual". Choose the type that SHOWS what the sentence says; never repeat the same type twice in a row, and use at least 4 different types.
 - {"type":"call","name":"max 24 chars","status":"max 28 chars","state":"ringing|missed|answered","transcript":["up to 2 lines of max 48 chars, only for answered"]}
