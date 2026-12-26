@@ -1,3 +1,5 @@
 # Speech recognition. Installed into .venv by scripts/rm/setup.mjs.
 faster-whisper==1.2.1
 ctranslate2==4.9.5
+# faster-whisper 1.2.1 opens files with an option that PyAV 16 removed, so every recording fails with a newer one.
+av==15.1.0

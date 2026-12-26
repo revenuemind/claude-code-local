@@ -1,4 +1,4 @@
-"""Word timings with faster-whisper, on this computer only. Usage: transcribe.py <audio> <he|en> [model]
+"""Word timings with faster-whisper, on this computer only. Usage: transcribe.py <audio> <he|en> [model], or --check, or --test.
 Prints one JSON object: {"language", "duration", "device", "model", "words": [{"text","start","end"}]} (ms)."""
 import json
 import os
@@ -27,27 +27,27 @@ def add_cuda_dlls():
                 os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
 
 
+HEBREW = "ivrit-ai/whisper-large-v3-turbo-ct2"
+SAMPLE = os.path.join(ROOT, "rm", "samples", "speech-test.wav")
+
+
 def check():
-    """transcribe.py --check [load]: is it installed, does it see a graphics card, and (load) fetch the Hebrew model."""
+    """transcribe.py --check: is it installed, can it open a recording, does it see a graphics card."""
     add_cuda_dlls()
     import ctranslate2
     import faster_whisper
+    from faster_whisper.audio import decode_audio
+    if len(decode_audio(SAMPLE)) < 16000:
+        raise RuntimeError("the test recording came out empty")
     gpu = 0
     try:
         gpu = ctranslate2.get_cuda_device_count()
     except Exception:  # noqa: BLE001
         pass
-    if "load" in sys.argv:
-        faster_whisper.download_model("ivrit-ai/whisper-large-v3-turbo-ct2")
     print(f"faster-whisper {faster_whisper.__version__}, {'graphics card' if gpu else 'processor'}")
 
 
-def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "--check":
-        return check()
-    audio, language = sys.argv[1], sys.argv[2]
-    default = "ivrit-ai/whisper-large-v3-turbo-ct2" if language == "he" else "large-v3-turbo"
-    model_name = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else default
+def transcribe(audio, language, model_name):
     add_cuda_dlls()
     from faster_whisper import WhisperModel
 
@@ -70,12 +70,27 @@ def main():
             out = run(device, compute)
             if errors:
                 out["note"] = "; ".join(errors)
-            sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))
-            return
+            return out
         except Exception as e:  # noqa: BLE001 - report and try the next device
             errors.append(f"{device}: {type(e).__name__}: {str(e)[:300]}")
-    sys.stderr.write("\n".join(errors))
+    raise RuntimeError(" | ".join(errors))
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["--check"]:
+        return check()
+    # --test: the short recording in rm/samples goes the same way as a real one, with the Hebrew model.
+    if args[:1] == ["--test"]:
+        args = [SAMPLE, "en", HEBREW]
+    audio, language = args[0], args[1]
+    model_name = args[2] if len(args) > 2 and args[2] else HEBREW if language == "he" else "large-v3-turbo"
+    out = transcribe(audio, language, model_name)
+    sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))
+
+
+try:
+    main()
+except Exception as e:  # noqa: BLE001 - one readable line for the dashboard and the check
+    sys.stderr.write(f"{type(e).__name__}: {e}"[:1200])
     sys.exit(1)
-
-
-main()

@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1. Tested on a clean copy on Linux (install, tests, start, crash restart, a full video from topic to approval, a test video). **The Windows shortcuts, the graphics card and the Hebrew speech model have not run on a real Windows computer yet.** The check in step 4 covers them.
+Version 1.1. Tested on a clean copy on Linux, and installed once on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -13,10 +13,10 @@ Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder 
 | FFmpeg | 6 or newer | |
 | Python | 3.12 (3.10 to 3.13 work) | |
 | Git | any | |
-| Claude Code, signed in | any recent | writes the scripts on the owner's plan |
+| Claude Code, **signed in** | any recent | writes the scripts on the owner's plan |
 | Packages of the app | exact versions in `package-lock.json` | 0.9 GB |
 | HyperFrames 0.10.75 and its Chrome | set by the app | 0.3 GB |
-| faster-whisper 1.2.1, ctranslate2 4.9.5 | `rm/python/requirements.txt` | 0.4 GB |
+| faster-whisper 1.2.1, ctranslate2 4.9.5, av 15.1.0 (not 16 or newer) | `rm/python/requirements.txt` | 0.4 GB |
 | nvidia-cublas-cu12 12.8.4.1, nvidia-cudnn-cu12 9.10.2.21 (only with an NVIDIA card) | `rm/python/requirements-gpu.txt` | 1.6 GB |
 | Hebrew speech model `ivrit-ai/whisper-large-v3-turbo-ct2` | downloaded in step 3 into `data\models` | 1.6 GB |
 
@@ -34,6 +34,8 @@ winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-pac
 winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
 winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements
 ```
+
+**Claude Code has to be signed in before the studio can write a script.** An old sign-in expires. Run `claude`, and if it asks to sign in, the owner does that (`/login`). Without it the studio opens and builds videos, but a new topic stops with "Claude is signed out".
 
 Open a new PowerShell window after installing, so the new programs are found.
 
@@ -58,7 +60,7 @@ It installs the packages, the frame browser and the speech recognition inside th
 npm run rm:check -- --video
 ```
 
-It has to end with `RESULT: ready`. Lines that say `later` are not a fault. The video is `data\test-video.mp4`: open it and look that the Hebrew reads right to left, no text is cut, and there is music.
+It has to end with `RESULT: ready`. Lines that say `later` are not a fault. The line "Speech recognition test" has to say `OK`, and it also says whether the graphics card or the processor did the work. The video is `data\test-video.mp4`: open it and look that the Hebrew reads right to left, no text is cut, and there is music.
 
 **5. Check the speech recognition** on the words of a real recording (any Hebrew voice file):
 
@@ -66,7 +68,7 @@ It has to end with `RESULT: ready`. Lines that say `later` are not a fault. The 
 .\.venv\Scripts\python.exe -X utf8 rm\python\transcribe.py "C:\path\to\recording.m4a" he
 ```
 
-The answer says `"device": "cuda"` when the graphics card is used and `"cpu"` when not. Both are fine.
+Step 4 already tested the program itself. This one shows how well it hears the owner. The answer says `"device": "cuda"` when the graphics card is used and `"cpu"` when not. Both are fine.
 
 **6. Open the studio:**
 
@@ -97,7 +99,8 @@ Videos, recordings and settings stay: they are in `data`, `storage` and `Ready t
 
 - `data\studio.log` has the log of the studio.
 - Port 3090 taken: put another number in `PORT` in `.env.local`, then run step 3 again.
-- Speech recognition on the graphics card fails: put `RM_WHISPER_DEVICE='cpu'` in `.env.local`.
+- Speech recognition says "ran on the processor" although there is an NVIDIA card: the driver is probably too old for CUDA 12. It works on the processor by itself, slower and with the same result. A newer driver from NVIDIA brings the card back, and updating it is the owner's choice.
+- To skip the graphics card and save the try each time: put `RM_WHISPER_DEVICE='cpu'` in `.env.local`.
 - Remove the icon and the automatic start: `powershell -ExecutionPolicy Bypass -File scripts\rm\shortcuts.ps1 -Node x -Root . -Remove`
 
 ## Rules for whoever installs

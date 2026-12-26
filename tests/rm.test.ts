@@ -58,6 +58,12 @@ describe('script and timing', () => {
     expect(extractJson('הנה:\n```json\n{"a":"}{","b":[1]}\n```\nבהצלחה')).toEqual({ a: '}{', b: [1] });
     expect(() => extractJson('{"a":1')).toThrow();
   });
+  it('pins the one audio package that newer versions break', () => {
+    // faster-whisper 1.2.1 calls av.open(metadata_errors=...), which PyAV 16 removed.
+    const req = fs.readFileSync('rm/python/requirements.txt', 'utf8');
+    const av = req.match(/^av==(\d+)\./m); expect(Number(av?.[1])).toBeLessThan(16); expect(Number(av?.[1])).toBeGreaterThanOrEqual(11);
+    expect(fs.statSync('rm/samples/speech-test.wav').size).toBeGreaterThan(100_000);
+  });
   it('tells the writer what it may not invent', () => {
     const p = writerPrompt({ kind: 'topic', text: 'נושא', language: 'he', seconds: 40, brief: 'סוכנות', codeWord: 'סוכן', images: [] });
     expect(p).toContain('סוכן'); expect(p).toContain('נושא');

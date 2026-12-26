@@ -42,7 +42,20 @@ export async function servePhone(): Promise<string> {
   }));
 }
 
-export async function inspect(o: { speechLoad?: boolean } = {}): Promise<Part[]> {
+/** Sends the short recording in rm/samples through the whole speech recognition, model included. Null when it is not installed. */
+export async function testSpeech(): Promise<{ ok: boolean; detail: string } | null> {
+  const py = pythonPath();
+  if (!py) return null;
+  return new Promise((resolve) => execFile(py, ['-X', 'utf8', fromRoot('rm', 'python', 'transcribe.py'), '--test'], { timeout: 1_800_000, windowsHide: true, encoding: 'utf8', maxBuffer: 8_000_000 }, (e, so, se) => {
+    if (e) return resolve({ ok: false, detail: (se.trim() || e.message).slice(0, 700) });
+    try {
+      const r = JSON.parse(so) as { device: string; words: unknown[]; note?: string };
+      resolve({ ok: r.words.length > 0, detail: `${r.words.length} words heard, ran on the ${r.device === 'cuda' ? 'graphics card' : 'processor'}${r.note ? ` (${r.note.slice(0, 300)})` : ''}` });
+    } catch { resolve({ ok: false, detail: `unreadable answer: ${so.slice(0, 300)}` }); }
+  }));
+}
+
+export async function inspect(): Promise<Part[]> {
   const [ff, fp, browser, ph] = await Promise.all([
     out(FFMPEG, ['-hide_banner', '-version']), out(FFPROBE, ['-hide_banner', '-version']),
     hyperframes(['browser', 'path'], { timeoutMs: 40_000 }).then((r) => (r.code === 0 ? r.stdout.trim().split('\n').pop()!.trim() : null)).catch(() => null),
@@ -51,7 +64,7 @@ export async function inspect(o: { speechLoad?: boolean } = {}): Promise<Part[]>
   const claude = claudePath();
   const cv = claude ? await out(/\.cmd$/i.test(claude) ? process.env.ComSpec || 'cmd.exe' : claude, /\.cmd$/i.test(claude) ? ['/d', '/c', claude, '--version'] : ['--version']) : null;
   const py = pythonPath();
-  const speech = py ? await out(py, ['-X', 'utf8', fromRoot('rm', 'python', 'transcribe.py'), '--check', ...(o.speechLoad ? ['load'] : [])], o.speechLoad ? 1_800_000 : 60_000) : null;
+  const speech = py ? await out(py, ['-X', 'utf8', fromRoot('rm', 'python', 'transcribe.py'), '--check'], 60_000) : null;
   const [maj, min] = process.versions.node.split('.').map(Number);
   let free = 0;
   try { const s = fs.statfsSync(fromRoot()); free = (s.bavail * s.bsize) / 1e9; } catch { /* unknown */ }

@@ -68,7 +68,11 @@ else {
       else if (!pip('requirements-gpu.txt')) notes.push('The graphics card files did not install. Speech recognition runs on the processor: slower, same result.');
     }
     if (freeGb() < 3) notes.push(`Only ${freeGb().toFixed(1)} GB free, so the Hebrew model (1.6 GB) was not downloaded. It downloads with the first recording.`);
-    else if (!run(py, ['-X', 'utf8', at('rm', 'python', 'transcribe.py'), '--check', 'load'])) notes.push('The Hebrew speech model did not download. It is tried again with the first recording.');
+    else {
+      console.log('Downloading the Hebrew model if needed, and transcribing a short test recording...');
+      if (!run(py, ['-X', 'utf8', at('rm', 'python', 'transcribe.py'), '--test'])) notes.push('The speech recognition test failed (the reason is above). Run npm run rm:check to try it again.');
+      else console.log('');
+    }
   } catch (e) { notes.push(`Speech recognition is not installed: ${e.message}. The studio works without it; captions then follow the pauses in the voice.`); }
 }
 
