@@ -238,10 +238,32 @@ export const socialAccounts = pgTable('social_accounts', {
   createdAt: createdAt(),
 }, (t) => [index('social_accounts_org_idx').on(t.orgId)]);
 
+/** One video and its text, with a time in the calendar. Each network it goes to is a row in publications. */
+export const posts = pgTable('posts', {
+  id: id(),
+  orgId: text('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  brandId: text('brand_id').references(() => brands.id, { onDelete: 'set null' }),
+  shortId: text('short_id'),
+  videoAssetId: text('video_asset_id').notNull(),
+  thumbAssetId: text('thumb_asset_id'),
+  title: text('title').notNull().default(''),
+  caption: text('caption').notNull().default(''),
+  hashtags: jsonb('hashtags').$type<string[]>().notNull().default([]),
+  language: text('language').notNull().default('he'),
+  aiMade: boolean('ai_made').notNull().default(false),
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+  status: text('status').notNull().default('draft'), // draft | scheduled | canceled; the rest is read from its networks
+  createdBy: text('created_by'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index('posts_org_time_idx').on(t.orgId, t.scheduledAt)]);
+
 export const publications = pgTable('publications', {
   id: id(),
   orgId: text('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
-  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  postId: text('post_id').references(() => posts.id, { onDelete: 'cascade' }),
+  costUsd: real('cost_usd').notNull().default(0),
+  projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
   renderId: text('render_id').references(() => renders.id, { onDelete: 'set null' }),
   socialAccountId: text('social_account_id').references(() => socialAccounts.id, { onDelete: 'set null' }),
   platform: text('platform').notNull(),

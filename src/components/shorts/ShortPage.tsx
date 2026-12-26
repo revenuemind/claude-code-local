@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cx, Progress, Tabs } from '@/components/ui';
 import { apiFetch, assetUrl } from '@/lib/client/api';
 import type { Script } from '@/lib/rm/types';
+import { ShortPublish } from '@/components/calendar/ShortPublish';
 import { fill } from './dict';
 import { act, Busy, CopyButton, isBusy, LiveShot, type LiveView, Recorder, UploadButton, usePoll, useRm, useRun, type Short } from './lib';
 import { saidIn, ScriptEditor, scriptSeconds, scriptWords } from './ScriptEditor';
@@ -18,6 +19,9 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
   // A new script from the writer replaces the local copy, unless the owner is in the middle of an edit.
   const stamp = JSON.stringify(s.script);
   useEffect(() => { setDraft((x) => (x && JSON.stringify(x) !== stamp && editing ? x : s.script)); }, [stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The small screen and the finished video are at the top, and the button that starts a build is at the bottom.
+  const building = isBusy(s); const was = useRef(building);
+  useEffect(() => { if (was.current !== building) { was.current = building; window.scrollTo({ top: 0 }); } }, [building]);
   useEffect(() => { document.title = `${working ? '… ' : ''}${s.title}`; }, [working, s.title]);
 
   const step = (key: string, fn: () => Promise<Short>, ok?: string) => run(key, fn, ok).then((r) => { if (r) { setS(r); setEditing(false); } return r; });
@@ -41,12 +45,8 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
         <div className="grid gap-8 md:grid-cols-[minmax(0,330px)_1fr]">
           <Player s={s} />
           <div className="min-w-0 space-y-6">
-            {s.status === 'review' && (
-              <Panel>
-                <button className="btn btn-primary btn-lg w-full" disabled={!!busy} onClick={() => go('approve')}><Busy on={busy === 'approve'}>{d.review.approve}</Busy></button>
-                <p className="mt-2 text-xs text-mute">{d.review.approveHelp}</p>
-              </Panel>
-            )}
+            {finished && <ShortPublish key={s.videoAssetId} shortId={s.id} videoAssetId={s.videoAssetId} approved={s.status === 'approved'} approving={busy === 'approve'} onApprove={s.status === 'review' ? () => void go('approve') : undefined}
+              onScheduled={() => void apiFetch<{ short: Short }>(`/api/shorts/${s.id}`).then((r) => setS(r.short)).catch(() => {})} />}
             {s.status === 'approved' && <Panel tone="ok"><p className="text-sm">{d.review.approved} <bdi className="font-semibold">{s.approvedFolder}</bdi></p>
               <button className="btn btn-ghost btn-sm mt-3" disabled={!!busy} onClick={() => go('reopen')}>{d.review.back}</button></Panel>}
             {s.status === 'review' && <Fix busy={busy} label={d.review.fix} button={d.review.fixGo} onGo={(note) => go('revise', { note })} />}

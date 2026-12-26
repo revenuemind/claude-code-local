@@ -66,12 +66,16 @@ describe('publishing adapters (simulated platform APIs)', () => {
   it('TikTok posts privately (SELF_ONLY) unless the app is audited', async () => {
     let initBody: { post_info: { privacy_level: string } } | null = null;
     const f = (async (url: string, init: RequestInit) => {
+      if (url.includes('/creator_info/')) return Response.json({ data: { privacy_level_options: ['PUBLIC_TO_EVERYONE', 'SELF_ONLY'] }, error: { code: 'ok' } });
+      if (url.includes('/status/')) return Response.json({ data: { status: 'PUBLISH_COMPLETE' }, error: { code: 'ok' } });
       if (url.includes('/init/')) { initBody = JSON.parse(String(init.body)); return new Response(JSON.stringify({ data: { publish_id: 'p1', upload_url: 'https://up/1' }, error: { code: 'ok' } }), { headers: { 'content-type': 'application/json' } }); }
       return new Response('', { status: 201 });
     }) as unknown as typeof fetch;
     const r = await tiktok.publish(base, { fetch: f });
     expect(initBody!.post_info.privacy_level).toBe('SELF_ONLY');
     expect(r.note).toMatch(/private/);
+    const open = await tiktok.publish({ ...base, account: { externalId: 'x', tokens: { accessToken: 'at', audited: 'true' } } }, { fetch: f });
+    expect(initBody!.post_info.privacy_level).toBe('PUBLIC_TO_EVERYONE'); expect(open.note).toBeUndefined();
   });
 });
 

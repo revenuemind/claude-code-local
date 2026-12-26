@@ -26,6 +26,8 @@ import { encryptSecret } from '../security/crypto';
 import type { Aspect } from '../templates/types';
 import type { Composition } from '../composition/types';
 import { SHORT_HANDLERS } from '../rm/jobs';
+import { sendTarget } from '../rm/posts';
+import { getPublishSettings, oauthApp } from '../rm/publish-settings';
 
 export interface JobContext {
   db: DB;
@@ -230,6 +232,8 @@ const publishPost: Handler = async ({ db, job, signal }) => {
   const [pub] = await db.select().from(publications).where(eq(publications.id, publicationId)).limit(1);
   if (!pub || pub.orgId !== job.orgId) throw Object.assign(new Error('publication not found'), { retryable: false });
   if (pub.status === 'canceled') return { skipped: 'canceled' };
+  // The main switch of the calendar also holds the posts of the full editor.
+  if (pub.platform !== 'manual' && !(await getPublishSettings(db, job.orgId)).live) { await db.update(publications).set({ status: 'failed', error: 'Posting is switched off. Turn it on in the calendar and send again.', updatedAt: new Date() }).where(eq(publications.id, pub.id)); return { skipped: 'off' }; }
   await db.update(publications).set({ status: 'publishing', updatedAt: new Date() }).where(eq(publications.id, pub.id));
   try {
     const [r] = await db.select().from(renders).where(eq(renders.id, pub.renderId!)).limit(1);
@@ -241,7 +245,8 @@ const publishPost: Handler = async ({ db, job, signal }) => {
       const { account: acc, tokens } = await accountTokens(db, job.orgId, pub.socialAccountId!);
       let tk = tokens;
       if (acc.expiresAt && acc.expiresAt.getTime() < Date.now() + 5 * 60_000 && (acc.platform === 'youtube' || acc.platform === 'tiktok')) {
-        const refreshed = await refreshTokens(acc.platform as OAuthPlatform, tokens);
+        const app = await oauthApp(db, job.orgId, acc.platform as OAuthPlatform);
+        const refreshed = app && (await refreshTokens(acc.platform as OAuthPlatform, app, tokens));
         if (refreshed) {
           tk = refreshed.tokens;
           await db.update(socialAccounts).set({ encryptedTokens: encryptSecret(JSON.stringify(tk)), expiresAt: refreshed.expiresAt }).where(eq(socialAccounts.id, acc.id));
@@ -249,13 +254,13 @@ const publishPost: Handler = async ({ db, job, signal }) => {
       }
       account = { externalId: acc.externalId, tokens: tk };
     }
-    const result = await PUBLISHERS[pub.platform as keyof typeof PUBLISHERS].publish({
+    const result = await PUBLISHERS[pub.platform as keyof typeof PUBLISHERS]!.publish({
       videoPath: await storage().localPath(video.storageKey), videoUrl: publicMediaUrl(video.id, 6 * 3600),
       thumbnailPath: thumb ? await storage().localPath(thumb.storageKey) : null, title: pub.title, caption: pub.caption, hashtags: pub.hashtags,
       privacy: pub.privacy as 'public' | 'private' | 'unlisted', scheduledAt: pub.scheduledAt && pub.scheduledAt > new Date() ? pub.scheduledAt : null, account,
     }, { signal });
     await db.update(publications).set({ status: result.status === 'manual' ? 'ready-for-manual' : result.status, externalPostId: result.externalPostId ?? null, externalUrl: result.externalUrl ?? null, error: result.note ?? null, updatedAt: new Date() }).where(eq(publications.id, pub.id));
-    if (result.status === 'published' || result.status === 'processing') await db.update(projects).set({ status: 'published' }).where(eq(projects.id, pub.projectId));
+    if (pub.projectId && (result.status === 'published' || result.status === 'processing')) await db.update(projects).set({ status: 'published' }).where(eq(projects.id, pub.projectId));
     await recordUsage(db, { orgId: job.orgId, userId: job.createdBy, kind: 'publish.post', quantity: 1, providerId: pub.platform, jobId: job.id });
     return { ...result };
   } catch (e) {
@@ -274,6 +279,7 @@ export const HANDLERS = {
   'render.video': renderVideo,
   'publish.post': publishPost,
   ...SHORT_HANDLERS,
+  'post.send': sendTarget,
 } satisfies Record<string, Handler>;
 
 export { probe };

@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1.1. Tested on a clean copy on Linux, and installed once on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
+Version 1.2. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -84,7 +84,15 @@ The browser opens on the dashboard, already signed in. From now on the Desktop i
 
 The owner's own steps, not the installer's: install Tailscale on the computer (`winget install --id Tailscale.Tailscale -e`) and on the phone, and sign in on both with the same account. Then open Settings in the studio, press "open phone access" and scan the code. Only the owner's devices can reach it.
 
+## Posting calendar
+
+Nothing leaves the computer until the owner turns posting on in the calendar, and it is off after every install and every update from an older version. **Never turn it on, connect a network, or press "post now" while installing or testing.** To try it, add a practice account on the networks screen: it goes through every step and sends nothing.
+
+The computer has to be on and online at posting time. A video that is up to an hour late goes out when the computer is back. Anything later waits for the owner. Windows sleep counts as off.
+
 ## Updating
+
+Wait until no video is being built: stopping the studio in the middle makes that video start again from its first step. The update adds tables to the database and removes nothing.
 
 ```powershell
 npm run rm:stop

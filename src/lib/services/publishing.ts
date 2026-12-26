@@ -1,5 +1,5 @@
 /** Social accounts, publications (drafts, scheduling, queue, history) and signed media links. */
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, lt } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { DB } from '../db/client';
@@ -9,9 +9,10 @@ import { assertCan, badRequest, notFound, type Actor } from './context';
 import { audit } from './audit';
 import { enqueue } from '../jobs/queue';
 import { generateCaption, type PublishPlatform } from '../publishing/captions';
-import { authorizationUrl, exchangeCode, oauthConfigured, pkce, type OAuthPlatform } from '../publishing/oauth';
+import { authorizationUrl, challengeFor, exchangeCode, pkce, type OAuthPlatform } from '../publishing/oauth';
 import type { ProductionPlan } from '../planning/types';
 import { getTemplate } from './templates';
+import { oauthApp } from '../rm/publish-settings';
 
 export const PLATFORMS: PublishPlatform[] = ['youtube', 'tiktok', 'instagram', 'facebook', 'blotato', 'manual'];
 
@@ -41,11 +42,12 @@ export async function connectAccountManually(db: DB, actor: Actor, input: unknow
 
 export async function startOAuth(db: DB, actor: Actor, platform: OAuthPlatform) {
   assertCan(actor, 'publish.accounts');
-  if (!oauthConfigured(platform)) throw badRequest(`${platform} OAuth is not configured on this server (see docs/ENVIRONMENT.md).`);
+  const app = await oauthApp(db, actor.orgId, platform);
+  if (!app) throw badRequest(`${platform} OAuth is not configured on this server (see docs/ENVIRONMENT.md).`);
   const state = randomToken(24);
-  const { verifier, challenge } = pkce();
+  const { verifier } = pkce();
   await db.insert(oauthStates).values({ state, orgId: actor.orgId, userId: actor.userId, platform, codeVerifier: verifier, expiresAt: new Date(Date.now() + 10 * 60_000) });
-  return authorizationUrl(platform, state, challenge);
+  return authorizationUrl(platform, app, state, challengeFor(platform, verifier));
 }
 
 export async function finishOAuth(db: DB, platform: OAuthPlatform, state: string, code: string) {
@@ -53,7 +55,9 @@ export async function finishOAuth(db: DB, platform: OAuthPlatform, state: string
   await db.delete(oauthStates).where(eq(oauthStates.state, state));
   await db.delete(oauthStates).where(lt(oauthStates.expiresAt, new Date()));
   if (!st || st.platform !== platform || st.expiresAt < new Date()) throw badRequest('OAuth state is invalid or expired; please try connecting again.');
-  const accounts = await exchangeCode(platform, code, st.codeVerifier ?? '');
+  const app = await oauthApp(db, st.orgId, platform);
+  if (!app) throw badRequest('The app codes of this network are missing');
+  const accounts = await exchangeCode(platform, app, code, st.codeVerifier ?? '');
   for (const a of accounts) {
     await db.insert(socialAccounts).values({ orgId: st.orgId, platform, displayName: a.displayName, externalId: a.externalId, encryptedTokens: encryptSecret(JSON.stringify(a.tokens)), scopes: a.scopes, expiresAt: a.expiresAt, status: 'connected' });
   }
@@ -138,7 +142,7 @@ export async function getPublication(db: DB, actor: Actor, id: string) {
 
 export async function listPublications(db: DB, actor: Actor, projectId?: string) {
   assertCan(actor, 'project.read');
-  const conds = [eq(publications.orgId, actor.orgId)];
+  const conds = [eq(publications.orgId, actor.orgId), isNotNull(publications.projectId)];
   if (projectId) conds.push(eq(publications.projectId, projectId));
   return db.select().from(publications).where(and(...conds)).orderBy(desc(publications.createdAt)).limit(300);
 }

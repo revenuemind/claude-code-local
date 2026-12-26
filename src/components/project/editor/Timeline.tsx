@@ -123,7 +123,7 @@ export const Timeline = memo(function Timeline({ comp, time, pxPerSec, selectedI
             <div key={tr.id} className={cx('relative border-b border-line/60', tr.hidden || tr.muted ? 'opacity-40' : '')} style={{ height: LANE_H }} onPointerDown={(e) => { if (e.target === e.currentTarget) { onSelect(null); seekFromEvent(e); } }}>
               {tr.clips.map((c) => (
                 <div key={c.id}
-                  className={cx('absolute top-1 bottom-1 overflow-hidden rounded-md border bg-gradient-to-b', COLORS[c.type] ?? COLORS.background, selectedId === c.id ? 'ring-2 ring-accent' : '', tr.locked ? 'cursor-not-allowed' : 'cursor-grab')}
+                  className={cx('stage absolute top-1 bottom-1 overflow-hidden rounded-md border bg-gradient-to-b', COLORS[c.type] ?? COLORS.background, selectedId === c.id ? 'ring-2 ring-accent' : '', tr.locked ? 'cursor-not-allowed' : 'cursor-grab')}
                   style={{ left: ms2px(c.start), width: Math.max(4, ms2px(c.duration)) }}
                   onPointerDown={(e) => begin(e, c, ti, 'move')} onPointerMove={(e) => move(e)} onPointerUp={(e) => move(e, true)}
                   data-testid={`clip-${c.type}`} title={clipLabel(c, locale)}>

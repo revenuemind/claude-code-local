@@ -81,7 +81,7 @@ function SceneCard({ s, index, assets, jobs, onChanged }: { s: PlanScene; index:
         <div className="checker relative flex min-h-[200px] items-center justify-center p-2">
           {current ? <AssetThumb a={current} className="max-h-[260px] w-full rounded-lg object-contain" />
             : comp && bg ? <div className="h-[260px] w-full"><Player comp={comp} time={bg.start + bg.duration * 0.6} placeholders maxHeight={260} /></div> : null}
-          <span className="absolute start-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-black/70 font-mono text-xs">{index + 1}</span>
+          <span className="absolute start-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-black/70 font-mono text-xs text-white">{index + 1}</span>
         </div>
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">

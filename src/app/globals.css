@@ -24,7 +24,20 @@
   --radius-xl2: 1.1rem;
 }
 
-:root { color-scheme: dark; }
+:root { color-scheme: dark; --btn-a: #d9bd7c; --btn-b: #f0dcae; --glow-gold: 12%; --glow-teal: 7%; }
+/* The light background. Same roles, darker inks: every text color here reads at 4.5:1 or more on every surface it is used on. */
+html[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f3f5f7; --color-panel: #ffffff; --color-panel-2: #ecf0f2; --color-panel-3: #dfe5e9; --color-line: #d5dce1; --color-line-2: #a9b5bc;
+  --color-ink: #12181b; --color-ink-2: #37434a; --color-mute: #505d65;
+  --color-accent: #b0852a; --color-accent-2: #72550f; --color-accent-ink: #171204; --color-cyan: #0b655f;
+  --color-ok: #086344; --color-warn: #7d4a05; --color-bad: #ab1f1f;
+  --btn-a: #cfa94f; --btn-b: #e6cb8b; --glow-gold: 10%; --glow-teal: 8%;
+}
+/* A video frame is a dark stage in both. What is written on it before the picture arrives keeps the dark inks. */
+html[data-theme='light'] :is(.frame, .stage) {
+  --color-ink: #f3f0e8; --color-ink-2: #bcc3c6; --color-mute: #8b969c; --color-accent-2: #f0dcae; --color-cyan: #4fb8b2; --color-panel-2: #171b1f; --color-panel-3: #20262b;
+}
 html[lang='he'] { --font-sans: 'Heebo', 'Inter', sans-serif; --font-display: 'Heebo', sans-serif; }
 html[lang='ar'] { --font-sans: 'Cairo', 'Inter', sans-serif; --font-display: 'Cairo', sans-serif; }
 html[lang='am'] { --font-sans: 'Noto Sans Ethiopic', 'Inter', sans-serif; --font-display: 'Noto Sans Ethiopic', 'Inter', sans-serif; }
@@ -42,20 +55,20 @@ body {
 /* Subtle studio backdrop */
 .studio-glow {
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(217, 189, 124, 0.12), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(79, 184, 178, 0.07), transparent 60%),
+    radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb, #d9bd7c var(--glow-gold), transparent), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, color-mix(in srgb, #4fb8b2 var(--glow-teal), transparent), transparent 60%),
     var(--color-bg);
 }
 
 .card { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: var(--radius-xl2); }
 .card-hover { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
-.card-hover:hover { border-color: var(--color-line-2); transform: translateY(-2px); box-shadow: 0 12px 40px -20px rgba(217, 189, 124, 0.45); }
+.card-hover:hover { border-color: var(--color-line-2); transform: translateY(-2px); box-shadow: 0 12px 40px -20px color-mix(in srgb, var(--color-accent) 45%, transparent); }
 
 .field {
   width: 100%; background: var(--color-panel-2); border: 1px solid var(--color-line); border-radius: 0.7rem;
   padding: 0.55rem 0.75rem; color: var(--color-ink); font-size: 0.875rem; outline: none; transition: border-color .15s, box-shadow .15s;
 }
-.field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(217, 189, 124, 0.2); }
+.field:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent); }
 .field::placeholder { color: var(--color-mute); }
 select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--color-mute) 50%), linear-gradient(135deg, var(--color-mute) 50%, transparent 50%); background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-inline-end: 2rem; }
 [dir='rtl'] select.field { background-position: 16px 55%, 11px 55%; }
@@ -64,28 +77,28 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; border-radius: 0.7rem; padding: 0.5rem 0.95rem; font-size: 0.875rem; font-weight: 600; transition: background .15s, border-color .15s, opacity .15s, transform .1s; white-space: nowrap; cursor: pointer; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2)); color: var(--color-accent-ink); }
+.btn-primary { background: linear-gradient(135deg, var(--btn-a), var(--btn-b)); color: var(--color-accent-ink); }
 .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 .btn-ghost { background: transparent; border: 1px solid var(--color-line); color: var(--color-ink); }
 .btn-ghost:hover:not(:disabled) { background: var(--color-panel-2); border-color: var(--color-line-2); }
 .btn-soft { background: var(--color-panel-3); color: var(--color-ink); }
-.btn-soft:hover:not(:disabled) { background: #2a3238; }
-.btn-danger { background: rgba(248, 113, 113, 0.12); color: var(--color-bad); border: 1px solid rgba(248, 113, 113, 0.25); }
+.btn-soft:hover:not(:disabled) { background: color-mix(in srgb, var(--color-panel-3), var(--color-line-2) 35%); }
+.btn-danger { background: color-mix(in srgb, var(--color-bad) 9%, transparent); color: var(--color-bad); border: 1px solid color-mix(in srgb, var(--color-bad) 28%, transparent); }
 .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.78rem; border-radius: 0.55rem; }
 .btn-icon { padding: 0.4rem; }
 
 .badge { display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 999px; padding: 0.12rem 0.55rem; font-size: 0.7rem; font-weight: 600; border: 1px solid var(--color-line); color: var(--color-ink-2); background: var(--color-panel-2); }
-.badge-accent { color: var(--color-accent-2); border-color: rgba(217, 189, 124, 0.35); background: rgba(217, 189, 124, 0.1); }
-.badge-ok { color: var(--color-ok); border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.08); }
-.badge-warn { color: var(--color-warn); border-color: rgba(251, 191, 36, 0.3); background: rgba(251, 191, 36, 0.08); }
-.badge-bad { color: var(--color-bad); border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.08); }
+.badge-accent { color: var(--color-accent-2); border-color: color-mix(in srgb, var(--color-accent) 35%, transparent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.badge-ok { color: var(--color-ok); border-color: color-mix(in srgb, var(--color-ok) 30%, transparent); background: color-mix(in srgb, var(--color-ok) 8%, transparent); }
+.badge-warn { color: var(--color-warn); border-color: color-mix(in srgb, var(--color-warn) 30%, transparent); background: color-mix(in srgb, var(--color-warn) 8%, transparent); }
+.badge-bad { color: var(--color-bad); border-color: color-mix(in srgb, var(--color-bad) 30%, transparent); background: color-mix(in srgb, var(--color-bad) 8%, transparent); }
 
 .tab { padding: 0.5rem 0.85rem; border-radius: 0.6rem; font-size: 0.85rem; font-weight: 600; color: var(--color-mute); transition: color .15s, background .15s; }
 .tab:hover { color: var(--color-ink); }
 .tab[aria-selected='true'] { color: var(--color-ink); background: var(--color-panel-3); }
 
-.scroll-thin { scrollbar-width: thin; scrollbar-color: #333d44 transparent; }
-.checker { background-image: repeating-conic-gradient(#15191c 0% 25%, #101316 0% 50%); background-size: 16px 16px; }
+.scroll-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-2) transparent; }
+.checker { background-image: repeating-conic-gradient(var(--color-panel-2) 0% 25%, var(--color-panel) 0% 50%); background-size: 16px 16px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 
@@ -95,7 +108,7 @@ select.field { appearance: none; background-image: linear-gradient(45deg, transp
 .field-lg { font-size: 1.05rem; line-height: 1.55; padding: 0.9rem 1rem; }
 textarea.field { resize: vertical; }
 /* A vertical frame with the gold seam that splits every RevenueMind video. */
-.frame { position: relative; overflow: hidden; aspect-ratio: 9 / 16; background: linear-gradient(180deg, #14181b, #0b0d0f); border: 1px solid var(--color-line); border-radius: 0.7rem; }
+.frame { position: relative; overflow: hidden; aspect-ratio: 9 / 16; background: linear-gradient(180deg, #14181b, #0b0d0f); border: 1px solid var(--color-line); border-radius: 0.7rem; color: var(--color-ink); }
 .frame::after { content: ''; position: absolute; inset-inline: 0; top: 54%; height: 2px; background: linear-gradient(90deg, transparent, var(--color-accent-2), transparent); opacity: .9; }
 .frame:has(img)::after, .frame:has(video)::after { display: none; }
 .frame img, .frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
