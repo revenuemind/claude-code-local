@@ -1,0 +1,16 @@
+
+/* Carousel pictures, 1080 by 1350: the same card and colors as the video, with the text under it instead of captions. */
+html, body, #root.t-slides { height: 1350px; }
+.t-slides #logo { top: 54px; }
+.t-slides .heading { top: 166px; }
+.t-slides #cardglow { top: 257px; }
+.t-slides #card, .t-slides .scene { top: 263px; }
+.t-slides .metric { top: 898px; }
+.t-slides .txt { position: absolute; left: 90px; top: 972px; width: 900px; height: 262px; display: flex; align-items: center; }
+.t-slides .txt > div { width: 900px; max-height: 262px; padding: .14em 0; font-weight: 800; line-height: 1.3; text-align: center; text-wrap: balance; color: #1e1b4b; }
+.t-slides .foot { position: absolute; left: 90px; right: 90px; top: 1262px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.t-slides .pips { display: flex; gap: 12px; } .t-slides .pips i { width: 14px; height: 14px; border-radius: 50%; background: #c7d2fe; } .t-slides .pips i.on { width: 40px; border-radius: 7px; background: var(--accent); }
+.t-slides .foot span { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 32px; color: #4338ca; } .t-slides .foot .ic { font-size: 40px; stroke-width: 2.6; }
+/* The first picture is the headline. */
+.t-slides .cover .heading { display: none; }
+.t-slides .cover .txt { top: 930px; height: 306px; } .t-slides .cover .txt > div { max-height: 306px; padding: .2em 0; font-weight: 900; line-height: 1.12; }

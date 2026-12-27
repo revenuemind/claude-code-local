@@ -3,7 +3,7 @@ import type { Locale } from '@/lib/i18n/config';
 
 const he = {
   brand: 'Revenue Mind Video Studio',
-  nav: { shorts: 'הסרטונים', make: 'סרטון חדש', daily: 'סרטונים יומיים', dailyShort: 'יומיים', makeShort: 'חדש', calendar: 'יומן פרסום', calendarShort: 'יומן', settings: 'הגדרות', clients: 'לקוחות', engines: 'חיבור מנועים', more: 'כלים נוספים' },
+  nav: { shorts: 'הסרטונים', make: 'סרטון חדש', daily: 'סרטונים יומיים', dailyShort: 'יומיים', makeShort: 'חדש', calendar: 'יומן פרסום', calendarShort: 'יומן', views: 'צפיות', settings: 'הגדרות', clients: 'לקוחות', engines: 'חיבור מנועים', more: 'כלים נוספים' },
   home: {
     ask: 'על מה הסרטון הבא?', askPh: 'למשל: למה לקוח שלא קיבל תשובה תוך שעה כבר אצל המתחרה', go: 'להמשיך', rec: 'יש לי הקלטה', script: 'יש לי תסריט',
     waiting: 'מחכים לך', working: 'בהכנה', done: 'מאושרים', aside: 'בצד', empty: 'עוד אין סרטונים. כותבים נושא למעלה, והתסריט חוזר לאישור לפני שבונים משהו.', nothing: 'שום דבר לא מחכה לך כרגע.',
@@ -40,6 +40,10 @@ const he = {
     approve: 'לאשר את הסרטון', approved: 'אושר. הקבצים בתיקייה', approveHelp: 'האישור שומר את הקבצים בתיקיית Ready to publish במחשב. שום דבר לא מתפרסם.', fix: 'מה לתקן בסרטון?', fixGo: 'לתקן ולבנות מחדש', aside: 'לשים בצד', back: 'להחזיר לעבודה', rebuild: 'לבנות שוב', download: 'להוריד סרטון', qa: 'בדיקות', allGood: 'כל הבדיקות עברו', look: 'שווה להסתכל',
     versions: 'גרסאות', version: 'גרסה', post: 'טקסטים לפרסום', copy: 'להעתיק', copied: 'הועתק', short: 'יוטיוב, טיקטוק, אינסטגרם, פייסבוק', x: 'X', li: 'לינקדאין', notes: 'תיקונים שביקשת', face: 'גובה הפנים', faceHelp: 'אם הראש נחתך, מזיזים ובונים שוב.', presenter: 'קליפ מגיש',
   },
+  versions: {
+    title: 'גרסאות לרשתות', help: 'לכל רשת הטקסט שלה, ותמונות מתוך אותו סרטון.', more: 'עוד רשתות', text: 'הטקסט', post: 'פוסט {n}', letters: '{a} מתוך {b}', carousel: 'קרוסלת תמונות', slides: '{n} תמונות לאורך, מוכנות להעלאה. את הקרוסלה מעלים ביד.', slidesOther: '{n} תמונות. מתאימות לאינסטגרם, פייסבוק, לינקדאין וטיקטוק.', slide: 'תמונה {n}', save: 'לשמור את כולן', pdf: 'PDF ללינקדאין',
+    none: 'לסרטון הזה עוד אין תמונות ופתיחה שנייה. ההכנה חינם ולוקחת פחות מדקה.', make: 'להכין גרסאות', making: 'מכין תמונות ופתיחה שנייה', failed: 'ההכנה לא הצליחה. הסרטון עצמו לא נפגע.', which: 'איזו פתיחה לראות', first: 'פתיחה רגילה', second: 'פתיחה שנייה', starts: 'מתחילה ברגע הזה', openMaking: 'הפתיחה השנייה בהכנה',
+  },
   qa: { size: 'גודל אנכי 1080 על 1920', duration: 'האורך תואם לקול', length: 'אורך שמתאים לשורטס', sound: 'עוצמת הסאונד', black: 'אין פריימים שחורים', layout: 'אין טקסט חתוך או מכוסה', captions: 'קצב הכתוביות קריא', timing: 'הכתוביות מתוזמנות לפי זיהוי דיבור', match: 'ההקלטה תואמת לתסריט', sources: 'עובדות עם מקור' } as Record<string, string>,
   qaFix: { timing: 'בלי זיהוי דיבור התזמון נשען על ההפסקות בדיבור. כדאי לבדוק שהכתוביות יושבות על המילים.', match: 'נאמרו דברים שונים מהתסריט. כדאי לשמוע שוב, או לתקן את התסריט לפי מה שנאמר.', sound: 'כדאי להקשיב באוזניות לפני שמאשרים.', length: 'מעל דקה וחצי או מתחת ל-12 שניות עובדים פחות טוב.', captions: 'יש כתובית שרצה מהר מדי.' } as Record<string, string>,
   fail: {
@@ -63,7 +67,7 @@ export type RmDict = typeof he;
 
 const en: RmDict = {
   brand: 'Revenue Mind Video Studio',
-  nav: { shorts: 'Videos', make: 'New video', daily: 'Daily videos', dailyShort: 'Daily', makeShort: 'New', calendar: 'Posting calendar', calendarShort: 'Calendar', settings: 'Settings', clients: 'Clients', engines: 'Engine keys', more: 'More tools' },
+  nav: { shorts: 'Videos', make: 'New video', daily: 'Daily videos', dailyShort: 'Daily', makeShort: 'New', calendar: 'Posting calendar', calendarShort: 'Calendar', views: 'Views', settings: 'Settings', clients: 'Clients', engines: 'Engine keys', more: 'More tools' },
   home: {
     ask: 'What is the next video about?', askPh: 'For example: why a lead who waits an hour is already talking to someone else', go: 'Continue', rec: 'I have a recording', script: 'I have a script',
     waiting: 'Waiting for you', working: 'In progress', done: 'Approved', aside: 'Set aside', empty: 'No videos yet. Write a topic above. The script comes back for approval before anything is built.', nothing: 'Nothing is waiting for you right now.',
@@ -93,6 +97,10 @@ const en: RmDict = {
   review: {
     approve: 'Approve the video', approved: 'Approved. The files are in', approveHelp: 'Approving saves the files in the Ready to publish folder on the computer. Nothing is published.', fix: 'What should be fixed?', fixGo: 'Fix and rebuild', aside: 'Set aside', back: 'Bring back', rebuild: 'Build again', download: 'Download video', qa: 'Checks', allGood: 'All checks passed', look: 'Worth a look',
     versions: 'Versions', version: 'Version', post: 'Post texts', copy: 'Copy', copied: 'Copied', short: 'YouTube, TikTok, Instagram, Facebook', x: 'X', li: 'LinkedIn', notes: 'Fixes you asked for', face: 'Face height', faceHelp: 'If the head is cut, move it and build again.', presenter: 'Presenter clip',
+  },
+  versions: {
+    title: 'Versions for the networks', help: 'Each network gets its own text, and pictures from the same video.', more: 'More networks', text: 'Text', post: 'Post {n}', letters: '{a} of {b}', carousel: 'Picture carousel', slides: '{n} vertical pictures, ready to upload. A carousel is posted by hand.', slidesOther: '{n} pictures. Good for Instagram, Facebook, LinkedIn and TikTok.', slide: 'Picture {n}', save: 'Save all', pdf: 'PDF for LinkedIn',
+    none: 'This video has no pictures and no second opening yet. Making them is free and takes less than a minute.', make: 'Make versions', making: 'Making pictures and a second opening', failed: 'This did not work. The video itself is fine.', which: 'Which opening to watch', first: 'Regular opening', second: 'Second opening', starts: 'Starts from this moment', openMaking: 'The second opening is being made',
   },
   qa: { size: 'Vertical 1080 by 1920', duration: 'Length matches the voice', length: 'Good length for shorts', sound: 'Sound level', black: 'No black frames', layout: 'No cut or covered text', captions: 'Captions are readable', timing: 'Captions timed by speech recognition', match: 'Recording matches the script', sources: 'Facts have a source' },
   qaFix: { timing: 'Without speech recognition the timing follows pauses in the voice. Check that captions land on the words.', match: 'Something else was said than what is written. Listen again, or fix the script to match.', sound: 'Listen with headphones before you approve.', length: 'Over a minute and a half or under 12 seconds works less well.', captions: 'One caption runs too fast.' },

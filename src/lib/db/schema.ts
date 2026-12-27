@@ -251,6 +251,7 @@ export const posts = pgTable('posts', {
   hashtags: jsonb('hashtags').$type<string[]>().notNull().default([]),
   language: text('language').notNull().default('he'),
   aiMade: boolean('ai_made').notNull().default(false),
+  opening: integer('opening').notNull().default(1), // 1 = as made, 2 = starts from the strongest moment
   scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
   status: text('status').notNull().default('draft'), // draft | scheduled | canceled; the rest is read from its networks
   createdBy: text('created_by'),
@@ -270,6 +271,7 @@ export const publications = pgTable('publications', {
   title: text('title').notNull().default(''),
   caption: text('caption').notNull().default(''),
   hashtags: jsonb('hashtags').$type<string[]>().notNull().default([]),
+  thread: jsonb('thread').$type<string[]>().notNull().default([]), // the posts after the first one, on X
   privacy: text('privacy').notNull().default('private'),
   thumbnailAssetId: text('thumbnail_asset_id'),
   scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
@@ -282,6 +284,20 @@ export const publications = pgTable('publications', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index('publications_org_idx').on(t.orgId)]);
+
+/** What a network says about a post that is out there. One row a day, so the change from week to week can be seen. Never estimated. */
+export const postStats = pgTable('post_stats', {
+  id: id(),
+  orgId: text('org_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  publicationId: text('publication_id').notNull().references(() => publications.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(), // YYYY-MM-DD in the workspace's time zone
+  views: integer('views'),
+  likes: integer('likes'),
+  comments: integer('comments'),
+  shares: integer('shares'),
+  source: text('source').notNull(), // network | hand
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('post_stats_uq').on(t.publicationId, t.day), index('post_stats_org_idx').on(t.orgId)]);
 
 export const oauthStates = pgTable('oauth_states', {
   state: text('state').primaryKey(),
@@ -381,6 +397,7 @@ export const rmShorts = pgTable('rm_shorts', {
   versions: jsonb('versions').$type<Array<{ videoAssetId: string; at: string; note?: string }>>().notNull().default([]),
   notes: jsonb('notes').$type<Array<{ at: string; text: string }>>().notNull().default([]),
   exportDir: text('export_dir'),
+  kit: jsonb('kit').$type<Record<string, unknown>>(), // carousel pictures and the second opening, see lib/rm/versions.ts
   daily: jsonb('daily').$type<Record<string, unknown>>(), // set when the daily run made it, see lib/rm/daily.ts
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   createdAt: createdAt(),

@@ -55,7 +55,7 @@ export function authorizationUrl(p: OAuthPlatform, app: OAuthApp, state: string,
     case 'instagram':
       return u(`https://www.facebook.com/${GRAPH}/dialog/oauth`, {
         client_id: app.clientId, redirect_uri: redirectUri(p), state, response_type: 'code',
-        scope: p === 'instagram' ? 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement' : 'pages_show_list,pages_manage_posts,pages_read_engagement',
+        scope: p === 'instagram' ? 'instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement' : 'pages_show_list,pages_manage_posts,pages_read_engagement,read_insights',
       });
   }
 }

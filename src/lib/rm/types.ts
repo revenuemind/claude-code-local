@@ -50,6 +50,12 @@ export const postSchema = z.object({
   hashtags: z.array(z.string().trim().max(40)).default([]).transform((a) => a.slice(0, 12).map((h) => h.replace(/^#*/, '#').replace(/\s+/g, '_'))),
   xThread: z.array(z.string().trim().max(400)).default([]).transform((a) => a.slice(0, 5)),
   linkedin: z.string().trim().max(3000).default(''),
+  /** Texts of their own for the big networks. Empty in scripts from before version 1.5: those get the shared text, fitted. */
+  instagram: z.string().trim().max(2200).default(''),
+  tiktok: z.string().trim().max(2200).default(''),
+  facebook: z.string().trim().max(3000).default(''),
+  /** For networks with room for a sentence or two. */
+  brief: z.string().trim().max(400).default(''),
 });
 
 export const sourceSchema = z.object({ title: z.string().trim().max(200), url: z.string().trim().max(500).refine((u) => /^https?:\/\//.test(u), 'must be http(s)') });

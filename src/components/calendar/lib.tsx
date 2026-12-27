@@ -9,13 +9,14 @@ import { addDays, addMonths, dayOf, moment, monthDays, slotsOf, timeOf, type Slo
 import type { PublishSettings } from '@/lib/rm/publish-settings';
 import { calDict } from './dict';
 
-export interface Target { id: string; network: string; accountId: string | null; account: string | null; practice: boolean; title: string; caption: string; hashtags: string[]; status: string; url: string | null; error: string | null; costUsd: number; scheduledAt: string | null }
-export interface Post { id: string; shortId: string | null; videoAssetId: string; thumbAssetId: string | null; title: string; caption: string; hashtags: string[]; aiMade: boolean; language: string; scheduledAt: string | null; status: string; state: string; targets: Target[] }
+export interface Target { id: string; network: string; accountId: string | null; account: string | null; practice: boolean; title: string; caption: string; thread: string[]; hashtags: string[]; status: string; url: string | null; error: string | null; costUsd: number; scheduledAt: string | null }
+export interface Post { id: string; shortId: string | null; videoAssetId: string; thumbAssetId: string | null; title: string; caption: string; hashtags: string[]; aiMade: boolean; opening: number; language: string; scheduledAt: string | null; status: string; state: string; targets: Target[] }
 export interface NetAccount { id: string; name: string; practice: boolean; expiresAt: string | null }
 export interface NetView { id: string; redirect: string | null; appReady: boolean; accounts: NetAccount[] }
 /** One place a video goes to: a network with an account, or a network that the owner posts to by hand. */
 export interface Choice { network: string; accountId: string | null }
-export interface VideoItem { videoAssetId: string; shortId: string | null; thumbAssetId: string | null; name: string; title: string; caption: string; hashtags: string[]; language: string; aiMade: boolean; facts: VideoFacts; texts?: Record<string, { title: string; caption: string }> }
+export interface VideoItem { videoAssetId: string; shortId: string | null; thumbAssetId: string | null; name: string; title: string; caption: string; hashtags: string[]; language: string; aiMade: boolean; facts: VideoFacts; texts?: Record<string, { title: string; caption: string }>; thread?: string[]; /** Which opening is offered, and the version that starts from the strongest moment. */ opening?: 1 | 2; second?: Second | null }
+export interface Second { videoAssetId: string; scene: number; heading: string; seconds: number; mb: number }
 
 export { fill };
 export function useCal() { const i = useI18n(); return { ...i, c: useMemo(() => calDict(i.locale), [i.locale]), he: i.locale === 'he' }; }

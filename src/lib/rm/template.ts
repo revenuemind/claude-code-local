@@ -39,9 +39,10 @@ function capHtml(c: Caption, i: number): string {
   return `<div class="cap clip" id="c${i}" data-start="${r(c.start / 1000)}" data-duration="${r((c.end - c.start) / 1000)}" data-track-index="4"><div class="fit" data-max="62" data-min="38">${inner}</div></div>`;
 }
 
-export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: SfxCue[] } {
-  const A = path.join(o.dir, 'assets');
-  fs.rmSync(o.dir, { recursive: true, force: true });
+/** The folder of a project with what every page needs: the runtime, the fonts, the icons and the logo. */
+export function prepareFolder(dir: string, logoFile?: string | null) {
+  const A = path.join(dir, 'assets');
+  fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(A, 'fonts'), { recursive: true });
   const src = path.join(RM_DIR, 'assets');
   for (const f of fs.readdirSync(path.join(src, 'fonts'))) fs.copyFileSync(path.join(src, 'fonts', f), path.join(A, 'fonts', f));
@@ -49,6 +50,15 @@ export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: Sfx
   fs.copyFileSync(path.join(RM_DIR, 'template/runtime.js'), path.join(A, 'runtime.js'));
   const put = (file: string, name: string) => { const n = `${name}${path.extname(file).toLowerCase() || '.bin'}`; fs.copyFileSync(file, path.join(A, n)); return `assets/${n}`; };
   const icons = JSON.parse(fs.readFileSync(path.join(src, 'icons.json'), 'utf8')) as Record<string, string>;
+  const logo = put(logoFile && fs.existsSync(logoFile) ? logoFile : path.join(src, 'logo-lockup.png'), 'logo');
+  const face = (w: string, sub: 'hebrew' | 'latin') => `@font-face{font-family:'Heebo';font-weight:${w};src:url('assets/fonts/heebo-${sub}-${w}-normal.woff2') format('woff2');unicode-range:${sub === 'hebrew' ? 'U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F' : 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2011-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'}}`;
+  const fonts = ['500', '700', '800', '900'].flatMap((w) => [face(w, 'hebrew'), face(w, 'latin')]).join('\n')
+    + ['500', '700', '800'].map((w) => `@font-face{font-family:'RM Mono';font-weight:${w};src:url('assets/fonts/jetbrains-mono-latin-${w}-normal.woff2') format('woff2')}`).join('\n');
+  return { A, src, put, icons, logo, fonts };
+}
+
+export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: SfxCue[] } {
+  const { A, src, put, icons, logo, fonts } = prepareFolder(o.dir, o.logo);
   const images = Object.fromEntries(Object.entries(o.images ?? {}).map(([id, f], i) => [id, put(f, `img${i}`)]));
 
   const D = o.timing.durationMs / 1000;
@@ -71,10 +81,6 @@ export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: Sfx
   const marks = [0, 1, 2, 3].map((k) => starts[Math.min(starts.length - 1, Math.round((k * starts.length) / 4))]);
   const dots = `<div id="dots"><s></s>${[1, 2, 3].map((k) => `<b style="left:${14 + (k - 1) * 100.6}px;width:100.6px" data-t="${r(marks[k])}"></b>`).join('')}${marks.map((t, k) => `<i class="${k ? '' : 'on'}" style="left:${k * 100.6}px" data-t="${k ? r(t) : 0}" data-on="#6366f1"></i>`).join('')}</div>`;
 
-  const logo = put(o.logo && fs.existsSync(o.logo) ? o.logo : path.join(src, 'logo-lockup.png'), 'logo');
-  const face = (w: string, sub: 'hebrew' | 'latin') => `@font-face{font-family:'Heebo';font-weight:${w};src:url('assets/fonts/heebo-${sub}-${w}-normal.woff2') format('woff2');unicode-range:${sub === 'hebrew' ? 'U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F' : 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2011-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'}}`;
-  const fonts = ['500', '700', '800', '900'].flatMap((w) => [face(w, 'hebrew'), face(w, 'latin')]).join('\n')
-    + ['500', '700', '800'].map((w) => `@font-face{font-family:'RM Mono';font-weight:${w};src:url('assets/fonts/jetbrains-mono-latin-${w}-normal.woff2') format('woff2')}`).join('\n');
   const css = fs.readFileSync(path.join(RM_DIR, 'template/style.css'), 'utf8');
 
   const presenter = avatar ? (() => {

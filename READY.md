@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1.4.1. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
+Version 1.5. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -96,6 +96,20 @@ The computer has to be on and online at posting time. A video that is up to an h
 The first morning after this version is installed, at 05:00, the studio starts to prepare three videos and leaves them on the "Daily videos" page for the owner's yes. It is on by default, because the owner asked for it. The videos come with narration, so **until the voice below is installed the run waits for it and says so on the page**. It looks again every ten minutes. The owner can choose "no voice" there instead. One video at a time, on the owner's Claude plan, no credits, and nothing is published. If the computer was off at 05:00, it starts when the computer is on, until 21:00. It stops by itself when less than 1.5 GB is free, when Claude is signed out or at its limit, and when six videos already wait.
 
 To see it work with the real Claude right after installing: open `http://localhost:3090/daily` and press "Make them now". The page shows what it is doing. Approve, schedule and turn down nothing there: those presses are the owner's.
+
+## Versions for the networks
+
+After every finished video the studio also makes, on this computer and for free:
+
+- A text for each network, and a thread for X.
+- 7 or so vertical pictures (1080x1350) for a carousel, and the same pictures as one PDF for LinkedIn. A carousel is posted by hand.
+- A second opening: the same video with its strongest moment in front.
+
+It takes about half a minute. A video from an older version has the button **להכין גרסאות** (Make versions) on its page. Approving a video saves all of these beside it in `Ready to publish`. Videos take turns between the two openings, and the views screen says which one works better once five videos of each kind have numbers.
+
+## Views
+
+The screen **צפיות** (Views) shows only numbers that a network gave or that the owner typed. Before anything is posted it is empty and says what is missing. YouTube, Instagram, Facebook and Vimeo give numbers for free once connected; an account that was connected before version 1.5 has to be connected once more, because reading numbers is another permission. X charges $0.005 for every post it reads, so it is read only on a press that shows the price. Bluesky gives likes only. For all other networks the owner types the number.
 
 ## The narration voice
 

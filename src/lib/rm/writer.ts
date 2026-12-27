@@ -40,7 +40,7 @@ const VISUALS = `Each scene has one "visual". Choose the type that SHOWS what th
 "cue" is a word or two copied exactly from THAT scene's narration; the element appears when it is spoken. Leave it out if no word fits.
 Icons, exact names only: `;
 
-const SHAPE = `{"title":"internal title","category":"max 20 chars, the label at the top","scenes":[{"heading":"max 28 chars","narration":"what the voice says in this scene","emphasis":["1-3 words from the narration to colour"],"metric":{"value":"max 12 chars","label":"max 26 chars"},"visual":{...}}],"post":{"title":"YouTube title, max 90 chars","description":"with the sources listed at the end","hashtags":["#..."],"xThread":["3-5 posts"],"linkedin":"one post in a business tone"},"sources":[{"title":"...","url":"https://..."}],"warnings":["anything you could not verify, in the owner's language"]}`;
+const SHAPE = `{"title":"internal title","category":"max 20 chars, the label at the top","scenes":[{"heading":"max 28 chars","narration":"what the voice says in this scene","emphasis":["1-3 words from the narration to colour"],"metric":{"value":"max 12 chars","label":"max 26 chars"},"visual":{...}}],"post":{"title":"YouTube title, max 90 chars","description":"with the sources listed at the end","hashtags":["#..."],"xThread":["3-5 posts of up to 270 characters, the first one stands alone as the hook"],"linkedin":"one post in a business tone","instagram":"first line is a hook of up to 12 words, then 2-4 short lines and a question, no hashtags","tiktok":"one or two short sentences in the words people search for, no hashtags","facebook":"3-5 friendly sentences that end with a question","brief":"one or two sentences, up to 250 characters"},"sources":[{"title":"...","url":"https://..."}],"warnings":["anything you could not verify, in the owner's language"]}`;
 
 export function writerPrompt(i: WriteInput): string {
   const words = Math.round(i.seconds * (i.language === 'he' ? 2.15 : 2.6));
@@ -60,6 +60,7 @@ LENGTH: ${i.kind === 'recording' ? 'as recorded' : i.kind === 'script' ? 'as wri
 LANGUAGE: ${lang}
 STRUCTURE: the first scene is the hook: a surprising fact, a familiar pain or a question, understood in two seconds and with no greeting. One idea per scene, each scene making the viewer want the next. The last scene is one clear call to action${i.codeWord ? `: write the word "${i.codeWord}" in the comments` : ''}.
 HEADINGS name the scene's point and add to the narration instead of repeating it. "metric" is optional, a small live number under the card.
+POST TEXTS: write every network's text for that network, not one text cut to different lengths. The same facts, never a new one.
 STYLE: concrete, honest, no hype words, no exaggerated promises, no emoji.
 
 ABOUT THE BUSINESS (say only this about what it does; promise nothing beyond it):

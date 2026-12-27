@@ -1,4 +1,5 @@
 import * as s from '@/lib/rm/service';
+import { startKit } from '@/lib/rm/kit-service';
 import { api } from '@/lib/server/api';
 import { notFound, type Actor } from '@/lib/services/context';
 import type { DB } from '@/lib/db/client';
@@ -14,6 +15,7 @@ const ACTIONS: Record<string, (db: DB, actor: Actor, id: string, body: Record<st
   reopen: s.reopenShort,
   retry: s.retryShort,
   offline: s.writeOffline,
+  kit: (db, a, id, b) => startKit(db, a, id, b.scene),
 };
 
 export const POST = api<{ id: string; action: string }>(async ({ db, actor, params, body }) => {

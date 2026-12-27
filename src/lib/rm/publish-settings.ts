@@ -18,6 +18,8 @@ export const publishSchema = z.object({
   hours: z.object({ 0: day, 1: day, 2: day, 3: day, 4: day, 5: day, 6: day }).default(DEFAULT_HOURS),
   /** The networks that are ticked for a new video. */
   networks: z.array(z.string().max(40)).max(30).default(['youtube', 'instagram', 'tiktok', 'facebook']),
+  /** Which opening a studio video goes out with. 'turns' = one video like this and one like that. */
+  openings: z.enum(['turns', 'first', 'second']).default('turns'),
   /** How late a post may still go out by itself after the computer was off. */
   lateMinutes: z.number().int().min(5).max(24 * 60).default(60),
 });

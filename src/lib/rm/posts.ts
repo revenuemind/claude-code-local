@@ -4,7 +4,7 @@
  * main switch is off, a paid network needs its price approved, and a post is never sent twice by itself.
  */
 import fs from 'node:fs';
-import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DB } from '../db/client';
 import { assets, jobs, posts, publications, rmShorts, socialAccounts } from '../db/schema';
@@ -12,7 +12,7 @@ import type { JobContext } from '../jobs/handlers';
 import { enqueue } from '../jobs/queue';
 import { FFMPEG, probe, run } from '../media/ffmpeg';
 import { blueskySession, dailymotionToken, PUBLISHERS } from '../publishing/adapters';
-import { autoText, costUsd, fitText, isNetwork, network, NETWORKS, problemsFor, type NetworkId } from '../publishing/networks';
+import { costUsd, isNetwork, lettersIn, network, NETWORKS, problemsFor, type NetworkId } from '../publishing/networks';
 import { OAUTH_PLATFORMS, redirectUri, refreshTokens, type OAuthPlatform } from '../publishing/oauth';
 import { ProviderError } from '../providers/types';
 import { httpJson } from '../providers/http';
@@ -27,6 +27,8 @@ import { spread } from './calendar';
 import { getPublishSettings, oauthApp } from './publish-settings';
 import { approveShort, getShort } from './service';
 import { scriptSchema, type Script } from './types';
+import { textsFor, threadFor } from './texts';
+import { videoFor, kitOf } from './versions';
 
 export type PostRow = typeof posts.$inferSelect;
 export type TargetRow = typeof publications.$inferSelect;
@@ -44,14 +46,6 @@ export function stateOf(p: Pick<PostRow, 'status'>, targets: Array<Pick<TargetRo
 export async function publishFacts(db: DB, orgId: string, videoAssetId: string) {
   const a = await getAsset(db, orgId, videoAssetId);
   return { seconds: a.durationMs ? a.durationMs / 1000 : null, width: a.width, height: a.height, mb: (a.sizeBytes ?? 0) / 1048576 };
-}
-
-/** What each network gets as its text. A studio video already has texts for X and LinkedIn. */
-export function textsFor(ids: string[], base: { title: string; caption: string }, script?: Script | null): Record<string, { title: string; caption: string }> {
-  return Object.fromEntries(ids.filter(isNetwork).map((id) => {
-    const own = id === 'linkedin' ? script?.post.linkedin : id === 'x' ? script?.post.xThread[0] : null; const t = autoText(id, base);
-    return [id, own ? { ...t, caption: fitText(id, own) } : t];
-  }));
 }
 
 // ───────────────────────── Videos that come in ─────────────────────────
@@ -86,11 +80,13 @@ async function coverOf(db: DB, actor: Actor, videoAssetId: string): Promise<stri
 
 // ───────────────────────── Create and change ─────────────────────────
 
-const targetSchema = z.object({ network: z.string().refine(isNetwork, 'unknown network'), accountId: z.string().max(100).nullable().default(null), title: z.string().trim().max(300).optional(), caption: z.string().trim().max(6000).optional() });
+const targetSchema = z.object({ network: z.string().refine(isNetwork, 'unknown network'), accountId: z.string().max(100).nullable().default(null), title: z.string().trim().max(300).optional(), caption: z.string().trim().max(6000).optional(), thread: z.array(z.string().trim().min(1).max(1000)).max(8).default([]) });
 const postSchema = z.object({
   videoAssetId: z.string().max(100).optional(), shortId: z.string().max(100).nullable().default(null), thumbAssetId: z.string().max(100).nullable().default(null), brandId: z.string().max(100).nullable().default(null),
   title: z.string().trim().max(300).default(''), caption: z.string().trim().max(6000).default(''), hashtags: z.array(z.string().trim().max(80)).max(30).default([]).transform((a) => a.filter(Boolean).map((t) => (t.startsWith('#') ? t : `#${t.replace(/\s+/g, '_')}`))),
   language: z.enum(['he', 'en', 'ar', 'ru', 'am']).catch('he').default('he'), aiMade: z.boolean().default(false),
+  /** 2 = the version that starts from the strongest moment. Only a studio video has one. */
+  opening: z.union([z.literal(1), z.literal(2)]).default(1),
   scheduledAt: z.string().datetime().nullable().default(null), targets: z.array(targetSchema).min(1).max(30),
 });
 const createSchema = z.object({ posts: z.array(postSchema).min(1).max(50), schedule: z.boolean().default(false), /** The price that was on the screen when the owner pressed. */ approvedUsd: z.number().min(0).default(0) });
@@ -105,9 +101,10 @@ async function checkTargets(db: DB, orgId: string, list: Target[], base: { title
     const acc = t.accountId ? accounts.get(t.accountId) : null;
     if (t.accountId && (!acc || acc.platform !== t.network)) throw badRequest('This account does not belong to the network');
     const title = t.title ?? auto[t.network].title; const caption = t.caption ?? auto[t.network].caption;
-    const stop = problemsFor(t.network, facts, caption, title).find((p) => p.stop);
+    const thread = t.network === 'x' ? t.thread : [];
+    const stop = problemsFor(t.network, facts, caption, title).find((p) => p.stop) ?? (thread.some((x) => lettersIn('x', x) > network('x').text) ? { what: 'text_long' as const } : undefined);
     if (strict && stop) throw badRequest(`problem:${stop.what}:${t.network}`);
-    return { ...t, title, caption, costUsd: acc && acc.status !== 'practice' ? costUsd(t.network, caption) : 0 };
+    return { ...t, title, caption, thread, costUsd: acc && acc.status !== 'practice' ? costUsd(t.network, caption, thread) : 0 };
   });
 }
 const cents = (n: number) => Math.round(n * 1000) / 1000;
@@ -123,7 +120,7 @@ export async function createPosts(db: DB, actor: Actor, input: unknown) {
     if (p.shortId) {
       const s = await getShort(db, actor.orgId, p.shortId);
       if (!s.videoAssetId || !['review', 'approved'].includes(s.status)) throw badRequest('Only a finished video can be scheduled');
-      videoAssetId = s.videoAssetId; thumb = s.thumbAssetId; brandId = s.brandId; script = scriptSchema.parse(s.script);
+      videoAssetId = videoFor(s, p.opening); thumb = s.thumbAssetId; brandId = s.brandId; script = scriptSchema.parse(s.script);
     }
     if (!videoAssetId) throw badRequest('Choose a video');
     const v = await getAsset(db, actor.orgId, videoAssetId); if (!v.mimeType.startsWith('video/')) throw badRequest('This is not a video');
@@ -136,7 +133,7 @@ export async function createPosts(db: DB, actor: Actor, input: unknown) {
   for (const { p, at, videoAssetId, thumb, brandId, targets } of plan) {
     // Scheduling a studio video is also the approval of the video itself.
     if (p.shortId && d.schedule && (await getShort(db, actor.orgId, p.shortId)).status === 'review') await approveShort(db, actor, p.shortId);
-    const [row] = await db.insert(posts).values({ orgId: actor.orgId, createdBy: actor.userId, brandId, shortId: p.shortId, videoAssetId, thumbAssetId: thumb, title: p.title, caption: p.caption, hashtags: p.hashtags, language: p.language, aiMade: p.aiMade, scheduledAt: at, status: 'draft' }).returning();
+    const [row] = await db.insert(posts).values({ orgId: actor.orgId, createdBy: actor.userId, brandId, shortId: p.shortId, videoAssetId, thumbAssetId: thumb, title: p.title, caption: p.caption, hashtags: p.hashtags, language: p.language, aiMade: p.aiMade, opening: p.shortId ? p.opening : 1, scheduledAt: at, status: 'draft' }).returning();
     await putTargets(db, actor, row.id, videoAssetId, thumb, targets, p.hashtags);
     if (d.schedule) await arm(db, actor, row.id, at!);
     ids.push(row.id);
@@ -144,8 +141,8 @@ export async function createPosts(db: DB, actor: Actor, input: unknown) {
   await audit(db, actor, d.schedule ? 'post.schedule' : 'post.draft', { type: 'post', id: ids[0] }, { posts: ids.length, usd: cents(total) });
   return listPosts(db, actor, { ids });
 }
-const putTargets = (db: DB, actor: Actor, postId: string, _video: string, thumb: string | null, list: Array<Target & { title: string; caption: string; costUsd: number }>, hashtags: string[]) =>
-  db.insert(publications).values(list.map((t) => ({ orgId: actor.orgId, postId, platform: t.network, socialAccountId: t.accountId, title: t.title, caption: t.caption, hashtags, privacy: 'public', thumbnailAssetId: thumb, costUsd: t.costUsd, status: 'draft', createdBy: actor.userId })));
+const putTargets = (db: DB, actor: Actor, postId: string, _video: string, thumb: string | null, list: Array<Target & { title: string; caption: string; thread: string[]; costUsd: number }>, hashtags: string[]) =>
+  db.insert(publications).values(list.map((t) => ({ orgId: actor.orgId, postId, platform: t.network, socialAccountId: t.accountId, title: t.title, caption: t.caption, thread: t.thread, hashtags, privacy: 'public', thumbnailAssetId: thumb, costUsd: t.costUsd, status: 'draft', createdBy: actor.userId })));
 
 async function targetsOf(db: DB, postId: string) { return db.select().from(publications).where(eq(publications.postId, postId)).orderBy(asc(publications.createdAt), asc(publications.id)); }
 export async function getPost(db: DB, orgId: string, id: string): Promise<PostRow> {
@@ -169,20 +166,22 @@ export async function updatePost(db: DB, actor: Actor, id: string, input: unknow
   assertCan(actor, 'publish');
   const p = await getPost(db, actor.orgId, id); const now = await targetsOf(db, id);
   if (now.some((t) => !OPEN.includes(t.status as TargetStatus) && t.status !== 'canceled')) throw badRequest('This video already went out to some networks');
-  const d = z.object({ title: z.string().trim().max(300), caption: z.string().trim().max(6000), hashtags: postSchema.shape.hashtags, aiMade: z.boolean(), scheduledAt: z.string().datetime().nullable(), targets: z.array(targetSchema).min(1).max(30), schedule: z.boolean(), approvedUsd: z.number().min(0) }).partial().parse(input);
+  const d = z.object({ title: z.string().trim().max(300), caption: z.string().trim().max(6000), hashtags: postSchema.shape.hashtags, aiMade: z.boolean(), scheduledAt: z.string().datetime().nullable(), targets: z.array(targetSchema).min(1).max(30), schedule: z.boolean(), approvedUsd: z.number().min(0), opening: z.union([z.literal(1), z.literal(2)]) }).partial().parse(input);
+  // Another opening is another file of the same video.
+  const opening = p.shortId ? d.opening ?? (p.opening as 1 | 2) : 1; const videoAssetId = p.shortId && d.opening && d.opening !== p.opening ? videoFor(await getShort(db, actor.orgId, p.shortId), d.opening) : p.videoAssetId;
   const title = d.title ?? p.title; const caption = d.caption ?? p.caption; const hashtags = d.hashtags ?? p.hashtags;
   const at = d.scheduledAt === undefined ? p.scheduledAt : d.scheduledAt ? new Date(d.scheduledAt) : null; const armed = d.schedule ?? p.status === 'scheduled';
   if (armed) checkTime(at);
   if (d.targets || d.title !== undefined || d.caption !== undefined || d.schedule) {
     const script = p.shortId ? scriptSchema.safeParse((await getShort(db, actor.orgId, p.shortId).catch(() => null))?.script).data ?? null : null;
-    const list = await checkTargets(db, actor.orgId, d.targets ?? now.map((t) => ({ network: t.platform as NetworkId, accountId: t.socialAccountId, title: t.title, caption: t.caption })), { title, caption }, p.videoAssetId, script, armed);
+    const list = await checkTargets(db, actor.orgId, d.targets ?? now.map((t) => ({ network: t.platform as NetworkId, accountId: t.socialAccountId, title: t.title, caption: t.caption, thread: t.thread })), { title, caption }, videoAssetId, script, armed);
     const total = list.reduce((n, t) => n + t.costUsd, 0); const before = now.reduce((n, t) => n + t.costUsd, 0);
     if (armed && (total > before || p.status !== 'scheduled')) checkCost(total, d.approvedUsd ?? 0);
     for (const t of now) await disarm(db, t);
     await db.delete(publications).where(eq(publications.postId, id));
-    await putTargets(db, actor, id, p.videoAssetId, p.thumbAssetId, list, hashtags);
+    await putTargets(db, actor, id, videoAssetId, p.thumbAssetId, list, hashtags);
   } else if (d.hashtags) await db.update(publications).set({ hashtags }).where(eq(publications.postId, id));
-  await db.update(posts).set({ title, caption, hashtags, aiMade: d.aiMade ?? p.aiMade, scheduledAt: at, updatedAt: new Date() }).where(eq(posts.id, id));
+  await db.update(posts).set({ title, caption, hashtags, aiMade: d.aiMade ?? p.aiMade, opening, videoAssetId, scheduledAt: at, updatedAt: new Date() }).where(eq(posts.id, id));
   if (armed) await arm(db, actor, id, at!);
   return (await listPosts(db, actor, { ids: [id] }))[0];
 }
@@ -234,7 +233,7 @@ export async function listPosts(db: DB, actor: Actor, f: { from?: Date; to?: Dat
   const list = rows.length ? await db.select().from(publications).where(inArray(publications.postId, rows.map((r) => r.id))).orderBy(asc(publications.createdAt), asc(publications.id)) : [];
   const names = new Map((await listAccounts(db, actor)).map((a) => [a.id, a]));
   return rows.map(({ orgId: _o, createdBy: _c, ...p }) => {
-    const targets = list.filter((t) => t.postId === p.id).map((t) => ({ id: t.id, network: t.platform, accountId: t.socialAccountId, account: t.socialAccountId ? names.get(t.socialAccountId)?.displayName ?? null : null, practice: !!t.socialAccountId && names.get(t.socialAccountId)?.status === 'practice', title: t.title, caption: t.caption, hashtags: t.hashtags, status: t.status as TargetStatus, url: t.externalUrl, error: t.error, costUsd: t.costUsd, scheduledAt: t.scheduledAt }));
+    const targets = list.filter((t) => t.postId === p.id).map((t) => ({ id: t.id, network: t.platform, accountId: t.socialAccountId, account: t.socialAccountId ? names.get(t.socialAccountId)?.displayName ?? null : null, practice: !!t.socialAccountId && names.get(t.socialAccountId)?.status === 'practice', title: t.title, caption: t.caption, thread: t.thread, hashtags: t.hashtags, status: t.status as TargetStatus, url: t.externalUrl, error: t.error, costUsd: t.costUsd, scheduledAt: t.scheduledAt }));
     return { ...p, state: stateOf(p, targets), targets };
   });
 }
@@ -253,9 +252,14 @@ export async function studioVideos(db: DB, actor: Actor) {
   const rows = await db.select().from(rmShorts).where(and(eq(rmShorts.orgId, actor.orgId), inArray(rmShorts.status, ['review', 'approved']))).orderBy(desc(rmShorts.updatedAt)).limit(60);
   const used = new Set((await db.select({ id: posts.shortId }).from(posts).where(and(eq(posts.orgId, actor.orgId), ne(posts.status, 'canceled')))).map((r) => r.id));
   const sizes = new Map((rows.length ? await db.select().from(assets).where(inArray(assets.id, rows.flatMap((r) => (r.videoAssetId ? [r.videoAssetId] : [])))) : []).map((a) => [a.id, a]));
+  // In turns, so that after a few weeks the numbers can say which opening holds people. The owner can always choose the other one.
+  const want = (await getPublishSettings(db, actor.orgId)).openings; const [last] = await db.select({ n: posts.opening }).from(posts).where(and(eq(posts.orgId, actor.orgId), ne(posts.status, 'canceled'), isNotNull(posts.shortId))).orderBy(desc(posts.createdAt)).limit(1);
+  let turn = last?.n === 1 ? 2 : 1; const alts = new Map((rows.length ? await db.select().from(assets).where(inArray(assets.id, rows.flatMap((r) => (kitOf(r)?.alt ? [kitOf(r)!.alt!.assetId] : ['-'])))) : []).map((x) => [x.id, x]));
   return rows.flatMap((s) => {
     const script = scriptSchema.safeParse(s.script).data; const a = s.videoAssetId ? sizes.get(s.videoAssetId) : null; if (!script || !a) return [];
-    return [{ shortId: s.id, videoAssetId: a.id, thumbAssetId: s.thumbAssetId, name: s.title, approved: s.status === 'approved', used: used.has(s.id), title: script.post.title, caption: script.post.description, hashtags: script.post.hashtags, language: s.language, aiMade: !!s.presenterAssetId || s.voiceMode === 'auto' || s.voiceMode === 'elevenlabs', texts: textsFor(NETWORKS.map((n) => n.id), { title: script.post.title, caption: script.post.description }, script), facts: { seconds: a.durationMs ? a.durationMs / 1000 : null, width: a.width, height: a.height, mb: (a.sizeBytes ?? 0) / 1048576 } }];
+    const cut = kitOf(s)?.alt ?? null; const second = cut ? alts.get(cut.assetId) : null; let opening: 1 | 2 = 1;
+    if (second && !used.has(s.id)) { opening = want === 'first' ? 1 : want === 'second' ? 2 : (turn as 1 | 2); if (want === 'turns') turn = turn === 1 ? 2 : 1; }
+    return [{ shortId: s.id, videoAssetId: a.id, thumbAssetId: s.thumbAssetId, name: s.title, approved: s.status === 'approved', used: used.has(s.id), title: script.post.title, caption: script.post.description, hashtags: script.post.hashtags, language: s.language, aiMade: !!s.presenterAssetId || s.voiceMode === 'auto' || s.voiceMode === 'elevenlabs', opening, second: second && cut ? { videoAssetId: second.id, scene: cut.scene, heading: script.scenes[cut.scene]?.heading ?? '', seconds: (second.durationMs ?? 0) / 1000, mb: (second.sizeBytes ?? 0) / 1048576 } : null, thread: threadFor('x', script), texts: textsFor(NETWORKS.map((n) => n.id), { title: script.post.title, caption: script.post.description }, script), facts: { seconds: a.durationMs ? a.durationMs / 1000 : null, width: a.width, height: a.height, mb: (a.sizeBytes ?? 0) / 1048576 } }];
   });
 }
 
@@ -295,6 +299,16 @@ export async function addPractice(db: DB, actor: Actor, id: string) {
   await db.insert(socialAccounts).values({ orgId: actor.orgId, platform: id, displayName: 'practice', externalId: null, encryptedTokens: null, status: 'practice' });
 }
 
+type Signed = Awaited<ReturnType<typeof accountTokens>>;
+/** The keys of an account, renewed when they are about to end. Null when the network has to be connected again. */
+export async function freshTokens(db: DB, orgId: string, { account: a, tokens }: Signed): Promise<Record<string, string> | null> {
+  if (!a.expiresAt || a.expiresAt.getTime() >= Date.now() + 5 * 60_000 || !(OAUTH_PLATFORMS as readonly string[]).includes(a.platform)) return tokens;
+  const app = await oauthApp(db, orgId, a.platform as OAuthPlatform); const fresh = app && (await refreshTokens(a.platform as OAuthPlatform, app, tokens));
+  if (!fresh) return a.expiresAt.getTime() < Date.now() ? null : tokens;
+  await db.update(socialAccounts).set({ encryptedTokens: encryptSecret(JSON.stringify(fresh.tokens)), expiresAt: fresh.expiresAt }).where(eq(socialAccounts.id, a.id));
+  return fresh.tokens;
+}
+
 // ───────────────────────── The job that sends ─────────────────────────
 
 export async function sendTarget({ db, job, signal, progress }: JobContext): Promise<Record<string, unknown>> {
@@ -316,18 +330,13 @@ export async function sendTarget({ db, job, signal, progress }: JobContext): Pro
   const beat = setInterval(() => { void progress(0.5).catch(() => {}); }, 60_000); // keeps a long upload from being taken for a dead one
   await set('publishing');
   try {
-    let { tokens } = acc; const a = acc.account;
-    if (a.expiresAt && a.expiresAt.getTime() < Date.now() + 5 * 60_000 && (OAUTH_PLATFORMS as readonly string[]).includes(a.platform)) {
-      const app = await oauthApp(db, job.orgId, a.platform as OAuthPlatform); const fresh = app && (await refreshTokens(a.platform as OAuthPlatform, app, tokens));
-      if (fresh) { tokens = fresh.tokens; await db.update(socialAccounts).set({ encryptedTokens: encryptSecret(JSON.stringify(tokens)), expiresAt: fresh.expiresAt }).where(eq(socialAccounts.id, a.id)); }
-      else if (a.expiresAt.getTime() < Date.now()) { await set('failed', { error: 'expired' }); return { failed: 'expired' }; }
-    }
+    const a = acc.account; const tokens = await freshTokens(db, job.orgId, acc); if (!tokens) { await set('failed', { error: 'expired' }); return { failed: 'expired' }; }
     const v = await getAsset(db, job.orgId, p.videoAssetId); const thumb = p.thumbAssetId ? await getAsset(db, job.orgId, p.thumbAssetId).catch(() => null) : null;
     const r = await PUBLISHERS[t.platform as NetworkId]!.publish({
-      videoPath: await storage().localPath(v.storageKey), thumbnailPath: thumb ? await storage().localPath(thumb.storageKey) : null, title: t.title, caption: t.caption, hashtags: t.hashtags, privacy: 'public', account: { externalId: a.externalId, tokens },
+      videoPath: await storage().localPath(v.storageKey), thumbnailPath: thumb ? await storage().localPath(thumb.storageKey) : null, title: t.title, caption: t.caption, hashtags: t.hashtags, thread: t.thread, privacy: 'public', account: { externalId: a.externalId, tokens },
       video: { seconds: v.durationMs ? v.durationMs / 1000 : null, width: v.width, height: v.height }, ai: p.aiMade, language: p.language,
     }, { signal });
-    await set(r.status === 'published' ? 'published' : 'processing', { externalPostId: r.externalPostId ?? null, externalUrl: r.externalUrl ?? null, error: r.note?.includes('SELF_ONLY') ? 'private' : null });
+    await set(r.status === 'published' ? 'published' : 'processing', { externalPostId: r.externalPostId ?? null, externalUrl: r.externalUrl ?? null, error: r.note?.includes('SELF_ONLY') ? 'private' : r.note === 'THREAD_CUT' ? 'thread' : null });
     await recordUsage(db, { orgId: job.orgId, userId: job.createdBy, kind: 'publish.post', quantity: 1, providerId: t.platform, jobId: job.id });
     return { url: r.externalUrl ?? null };
   } catch (e) {

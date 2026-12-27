@@ -14,4 +14,5 @@ export async function register() {
   if (!process.env.DATABASE_URL) { const { recoverShorts } = await import('./lib/rm/service'); await recoverShorts(db).catch((e) => console.error('[shorts] recovery', e)); }
   startWorker(db);
   const { startDaily } = await import('./lib/rm/daily'); startDaily(db);
+  const { startViews } = await import('./lib/rm/views'); startViews(db);
 }

@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cx, Progress, Tabs } from '@/components/ui';
+import { cx, Progress } from '@/components/ui';
 import { apiFetch, assetUrl } from '@/lib/client/api';
 import type { Script } from '@/lib/rm/types';
 import { dailyDict } from '@/components/daily/dict';
 import { ShortPublish } from '@/components/calendar/ShortPublish';
 import { fill } from './dict';
 import { act, Busy, CopyButton, isBusy, LiveShot, type LiveView, Recorder, UploadButton, usePoll, useRm, useRun, type Short } from './lib';
+import { kitNow, SecondOpening, Versions } from './Versions';
 import { saidIn, ScriptEditor, scriptSeconds, scriptWords } from './ScriptEditor';
 
 export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short; usedToday: number; dailyCredits: number }) {
@@ -15,7 +16,7 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
   const [s, setS] = useState(initial); const [draft, setDraft] = useState<Script | null>(null); const [editing, setEditing] = useState(false);
   const [live, setLive] = useState<LiveView | null>(null);
   const dirty = !!draft && !!s.script && JSON.stringify(draft) !== JSON.stringify(s.script);
-  const working = isBusy(s) || (!!s.stage && s.status !== 'failed');
+  const working = isBusy(s) || (!!s.stage && s.status !== 'failed') || kitNow(s)?.state === 'making';
   usePoll(async () => { const r = await apiFetch<{ short: Short; live: LiveView | null }>(`/api/shorts/${s.id}`); setS(r.short); setLive(r.live); }, working ? 1500 : 15_000);
   // A new script from the writer replaces the local copy, unless the owner is in the middle of an edit.
   const stamp = JSON.stringify(s.script);
@@ -44,9 +45,9 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
 
       {(finished || (s.status === 'canceled' && s.videoAssetId)) && s.videoAssetId ? (
         <div className="grid gap-8 md:grid-cols-[minmax(0,330px)_1fr]">
-          <Player s={s} />
+          <Player s={s} busy={busy} go={go} />
           <div className="min-w-0 space-y-6">
-            {finished && <ShortPublish key={s.videoAssetId} shortId={s.id} videoAssetId={s.videoAssetId} approved={s.status === 'approved'} approving={busy === 'approve'} onApprove={s.status === 'review' ? () => void go('approve') : undefined}
+            {finished && <ShortPublish key={s.videoAssetId} shortId={s.id} videoAssetId={s.videoAssetId} second={kitNow(s)?.alt?.assetId ?? null} approved={s.status === 'approved'} approving={busy === 'approve'} onApprove={s.status === 'review' ? () => void go('approve') : undefined}
               onScheduled={() => void apiFetch<{ short: Short }>(`/api/shorts/${s.id}`).then((r) => setS(r.short)).catch(() => {})} />}
             {s.status === 'approved' && <Panel tone="ok"><p className="text-sm">{d.review.approved} <bdi className="font-semibold">{s.approvedFolder}</bdi></p>
               <button className="btn btn-ghost btn-sm mt-3" disabled={!!busy} onClick={() => go('reopen')}>{d.review.back}</button></Panel>}
@@ -54,7 +55,7 @@ export function ShortPage({ initial, usedToday, dailyCredits }: { initial: Short
             {s.status === 'review' && !!s.script?.warnings.length && <Panel tone="warn"><h2 className="text-sm font-semibold text-warn">{d.script.warnings}</h2><Notes items={s.script.warnings} /></Panel>}
             {s.status === 'review' && (s.voiceMode === 'none' || s.voiceMode === 'auto') && <div className="flex flex-wrap gap-2">{(s.voiceMode === 'none' ? (['auto', 'recording'] as const) : (['recording'] as const)).map((m) => <button key={m} className="btn btn-ghost flex-1" disabled={!!busy} onClick={() => step(m, async () => { await act(s.id, 'attach', { voiceMode: m }); return act(s.id, 'advance'); })}><Busy on={busy === m}>{m === 'auto' ? dailyDict(locale).auto : s.voiceMode === 'auto' ? dailyDict(locale).myVoice : dailyDict(locale).addVoice}</Busy></button>)}</div>}
             <Qa s={s} />
-            {s.script && <Posts script={s.script} />}
+            {s.script && <Versions s={s} busy={busy} go={go} />}
             {s.status === 'review' && <Avatar s={s} busy={busy} step={step} go={go} used={usedToday} cap={dailyCredits} />}
             {s.status === 'review' && s.script && draft && (editing ? (
               <section className="space-y-4"><ScriptEditor script={draft} onChange={setDraft} />
@@ -158,13 +159,14 @@ function Failed({ s, busy, go }: { s: Short; busy: string | null; go: Go }) {
   );
 }
 
-function Player({ s }: { s: Short }) {
+function Player({ s, busy, go }: { s: Short; busy: string | null; go: Go }) {
   const { d, date } = useRm(); const list = useMemo(() => [...s.versions].reverse(), [s.versions]);
-  const [id, setId] = useState(s.videoAssetId!); useEffect(() => { setId(s.videoAssetId!); }, [s.videoAssetId]);
+  const [id, setId] = useState(s.videoAssetId!); useEffect(() => { setId(s.videoAssetId!); }, [s.videoAssetId]); const alt = kitNow(s)?.alt?.assetId; const [two, setTwo] = useState(false); const shown = two && alt && id === s.videoAssetId ? alt : id;
   return (
     <div className="space-y-3 md:sticky md:top-6 md:self-start">
-      <div className="frame mx-auto w-full max-w-[min(330px,calc((100svh-17.5rem)*9/16))] md:max-w-[330px]"><video key={id} src={assetUrl(id)} poster={s.thumbAssetId ? assetUrl(s.thumbAssetId) : undefined} controls playsInline preload="metadata" /></div>
-      <a className="btn btn-ghost w-full" href={assetUrl(id, true)} download>{d.review.download}</a>
+      <div className="frame mx-auto w-full max-w-[min(330px,calc((100svh-17.5rem)*9/16))] md:max-w-[330px]"><video key={shown} src={assetUrl(shown)} poster={s.thumbAssetId ? assetUrl(s.thumbAssetId) : undefined} controls playsInline preload="metadata" /></div>
+      {id === s.videoAssetId && <SecondOpening s={s} busy={busy} go={go} on={shown === alt} onShow={setTwo} />}
+      <a className="btn btn-ghost w-full" href={assetUrl(shown, true)} download>{d.review.download}</a>
       {list.length > 1 && <details className="text-sm"><summary className="cursor-pointer text-mute">{d.review.versions} ({list.length})</summary><ul className="mt-2 space-y-1">{list.map((v, i) => <li key={v.videoAssetId}><button className={cx('w-full rounded-lg px-2 py-1.5 text-start text-xs hover:bg-panel-2', v.videoAssetId === id && 'bg-panel-3')} onClick={() => setId(v.videoAssetId)}><span className="font-semibold">{d.review.version} {list.length - i}</span> <span className="text-mute">{date(v.at, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span>{v.note && <span className="line-clamp-1 text-ink-2" dir="auto">{v.note}</span>}</button></li>)}</ul></details>}
     </div>
   );
@@ -188,16 +190,6 @@ function Qa({ s }: { s: Short }) {
       {bad.length > 0 && <ul className="mt-2 space-y-2 text-sm">{bad.map((c) => <li key={c.id}><span className="text-warn">{d.qa[c.id] ?? c.id}</span>{c.detail && c.id !== 'timing' && <> <bdi className="text-xs text-mute">{c.detail}</bdi></>}{d.qaFix[c.id] && <span className="block text-ink-2">{d.qaFix[c.id]}</span>}</li>)}</ul>}
       <details className="mt-3 text-xs text-mute"><summary className="cursor-pointer">{d.review.qa}</summary><ul className="mt-2 space-y-1">{s.qa.filter((c) => c.ok).map((c) => <li key={c.id}>✓ {d.qa[c.id] ?? c.id} {c.id !== 'timing' && c.id !== 'sources' && <bdi>{c.detail}</bdi>}</li>)}</ul></details>
     </Panel>
-  );
-}
-
-function Posts({ script }: { script: Script }) {
-  const { d } = useRm(); const [tab, setTab] = useState<'short' | 'x' | 'li'>('short'); const p = script.post;
-  const text = tab === 'short' ? [p.title, '', p.description, '', p.hashtags.join(' ')].join('\n') : tab === 'x' ? p.xThread.join('\n\n') : p.linkedin;
-  return (
-    <section><div className="mb-2 flex items-center justify-between"><h2 className="font-display font-bold">{d.review.post}</h2><CopyButton text={text} /></div>
-      <Tabs value={tab} onChange={setTab} items={[{ value: 'short', label: d.review.short }, { value: 'x', label: d.review.x }, { value: 'li', label: d.review.li }]} />
-      <div className="card mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap p-4 text-sm leading-relaxed text-ink-2 scroll-thin" dir="auto">{text}</div></section>
   );
 }
 

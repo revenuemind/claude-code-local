@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { copyOf } from '@/components/calendar/Composer';
 import { firstChoices, NetMark, useClock, useDo, useSetup, type VideoItem } from '@/components/calendar/lib';
 import { ShortPublish } from '@/components/calendar/ShortPublish';
-import { priceOf, stops, tagsOf, targetsFrom } from '@/components/calendar/Texts';
+import { factsOf, priceOf, stops, tagsOf, targetsFrom } from '@/components/calendar/Texts';
 import { calDict } from '@/components/calendar/dict';
 import { useI18n } from '@/components/I18nProvider';
 import { fill, rmDict } from '@/components/shorts/dict';
@@ -85,8 +85,8 @@ function Making({ s }: { s: Item }) {
 function Ready({ s, video, slot, setup, send, onDone }: { s: Item; video: VideoItem | null; slot: string | null; setup: ReturnType<typeof useSetup>; send: Send; onDone: () => void }) {
   const { locale } = useI18n(); const w = dailyDict(locale); const c = calDict(locale); const { busy, run } = useDo(); const [view, setView] = useState<'main' | 'no' | 'more'>('main'); const clock = useClock(setup.settings?.timeZone ?? 'UTC');
   const choices = setup.settings && setup.nets ? firstChoices(setup.settings.networks, setup.nets) : []; const copy = video ? copyOf(video) : null; const usd = copy && setup.nets ? Math.round(priceOf(choices, copy, setup.nets) * 1000) / 1000 : 0;
-  const blocked = !video || !copy || !slot || !choices.length || stops(choices, copy, video.facts).some((p) => p.stop); const script = s.script;
-  const go = () => run('go', async () => { await apiFetch('/api/posts', { body: { schedule: true, approvedUsd: usd, posts: [{ shortId: s.id, title: copy!.title, caption: copy!.caption, hashtags: tagsOf(copy!.tags), language: s.language, aiMade: copy!.aiMade, scheduledAt: slot, targets: targetsFrom(choices, copy!) }] } }); onDone(); }, setup.settings?.live ? c.make.done : c.make.doneOff);
+  const blocked = !video || !copy || !slot || !choices.length || stops(choices, copy, factsOf(video, video.opening ?? 1)).some((p) => p.stop); const script = s.script;
+  const go = () => run('go', async () => { await apiFetch('/api/posts', { body: { schedule: true, approvedUsd: usd, posts: [{ shortId: s.id, opening: video!.opening ?? 1, title: copy!.title, caption: copy!.caption, hashtags: tagsOf(copy!.tags), language: s.language, aiMade: copy!.aiMade, scheduledAt: slot, targets: targetsFrom(choices, copy!) }] } }); onDone(); }, setup.settings?.live ? c.make.done : c.make.doneOff);
   return (
     <li className="card grid gap-5 p-4 sm:grid-cols-[minmax(0,240px)_1fr] sm:p-5" data-testid="daily-video">
       <div className="frame mx-auto w-full max-w-[260px]"><video src={assetUrl(s.videoAssetId!)} poster={s.thumbAssetId ? assetUrl(s.thumbAssetId) : undefined} controls playsInline preload="none" /></div>

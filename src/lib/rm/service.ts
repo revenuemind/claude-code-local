@@ -21,6 +21,7 @@ import { voiceReady } from './voice';
 import { narrationOf, scriptSchema, TEMPLATES, VOICE_MODES, type Quote, type Script, type ShortStatus } from './types';
 import { offlineScript } from './writer';
 import { fromRoot } from '../root';
+import { kitOf } from './versions';
 
 export type ShortRow = typeof rmShorts.$inferSelect;
 const MOODS = ['inspiring', 'uplifting', 'corporate', 'energetic', 'calm', 'cinematic', 'dramatic', 'none'] as const;
@@ -214,7 +215,8 @@ const safeName = (s: string) => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').rep
 
 export function postText(script: Script): string {
   const p = script.post; const line = '─'.repeat(30);
-  return [`YouTube / TikTok / Instagram / Facebook`, line, p.title, '', p.description, '', p.hashtags.join(' '), '', 'X', line, ...p.xThread.map((x, i) => `${i + 1}. ${x}`), '', 'LinkedIn', line, p.linkedin, ...(script.sources.length ? ['', 'Sources', line, ...script.sources.map((s) => `${s.title}: ${s.url}`)] : [])].join('\r\n');
+  const own = ([['Instagram', p.instagram], ['TikTok', p.tiktok], ['Facebook', p.facebook], ['Threads / Bluesky / WhatsApp', p.brief]] as const).flatMap(([n, t]) => (t ? ['', n, line, t] : []));
+  return [own.length ? 'YouTube' : 'YouTube / TikTok / Instagram / Facebook', line, p.title, '', p.description, '', p.hashtags.join(' '), ...own, '', 'X', line, ...p.xThread.map((x, i) => `${i + 1}. ${x}`), '', 'LinkedIn', line, p.linkedin, ...(script.sources.length ? ['', 'Sources', line, ...script.sources.map((s) => `${s.title}: ${s.url}`)] : [])].join('\r\n');
 }
 
 /** "Approve" copies the finished files to the ready-to-publish folder. It publishes nothing. */
@@ -230,6 +232,10 @@ export async function approveShort(db: DB, actor: Actor, id: string): Promise<Sh
   const copy = async (assetId: string | null, name: string) => { if (assetId) await fs.promises.copyFile(await storage().localPath((await getAsset(db, actor.orgId, assetId)).storageKey), path.join(dir, name)); };
   await copy(s.videoAssetId, 'video.mp4');
   await copy(s.thumbAssetId, 'cover.jpg');
+  // The other versions are linked where the disk allows it, so that they take no room twice.
+  const kit = kitOf(s); const link = async (assetId: string | null, name: string) => { if (!assetId) return; const from = await storage().localPath((await getAsset(db, actor.orgId, assetId)).storageKey); const to = path.join(dir, name); await fs.promises.rm(to, { force: true }); await fs.promises.link(from, to).catch(() => fs.promises.copyFile(from, to)); };
+  if (kit?.alt) await link(kit.alt.assetId, 'video-opening-2.mp4');
+  if (kit?.slides.length) { await fs.promises.mkdir(path.join(dir, 'carousel'), { recursive: true }); for (const [i, id] of kit.slides.entries()) await link(id, `carousel/${i + 1}.jpg`); await link(kit.pdf, 'carousel/linkedin.pdf'); }
   if (s.srt) await fs.promises.writeFile(path.join(dir, 'captions.srt'), s.srt, 'utf8');
   await fs.promises.writeFile(path.join(dir, 'post.txt'), `\ufeff${postText(script)}`, 'utf8');
   await audit(db, actor, 'short.approve', { type: 'short', id });

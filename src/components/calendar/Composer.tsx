@@ -7,15 +7,16 @@ import { Busy, upload } from '@/components/shorts/lib';
 import { errorText, rmDict } from '@/components/shorts/dict';
 import { apiFetch } from '@/lib/client/api';
 import { dayOf, spread } from '@/lib/rm/calendar';
+import { autoText } from '@/lib/publishing/networks';
 import { fill, firstChoices, NetPicker, SlotPicker, Thumb, useCal, useClock, useDo, useSetup, type Choice, type VideoItem } from './lib';
-import { CopyFields, priceOf, Problems, stops, tagsOf, targetsFrom, type Copy } from './Texts';
+import { CopyFields, factsOf, OpeningPick, priceOf, Problems, stops, tagsOf, targetsFrom, type Copy } from './Texts';
 
 /** Files dropped on the calendar page, carried over to this one. */
 export const dropped: { files: File[] } = { files: [] };
-interface Item { key: string; name: string; state: 'up' | 'prepare' | 'ready' | 'failed'; p: number; note?: string; video?: VideoItem; copy: Copy; at: string | null; fixed?: boolean }
+interface Item { key: string; name: string; state: 'up' | 'prepare' | 'ready' | 'failed'; p: number; note?: string; video?: VideoItem; copy: Copy; opening: 1 | 2; at: string | null; fixed?: boolean }
 type Studio = VideoItem & { used: boolean };
 const nameOf = (f: string) => f.replace(/\.\w{2,5}$/, '').replace(/[_-]+/g, ' ').trim();
-export const copyOf = (v: Partial<Studio>, name = ''): Copy => ({ title: v.title ?? name, caption: v.caption ?? '', tags: (v.hashtags ?? []).join(' '), aiMade: v.aiMade ?? false, own: v.texts ? { x: { caption: v.texts.x.caption }, linkedin: { caption: v.texts.linkedin.caption } } : {} });
+export const copyOf = (v: Partial<Studio>, name = ''): Copy => ({ title: v.title ?? name, caption: v.caption ?? '', tags: (v.hashtags ?? []).join(' '), aiMade: v.aiMade ?? false, own: Object.fromEntries(Object.entries(v.texts ?? {}).filter(([id, t]) => t.caption !== autoText(id, { title: v.title ?? '', caption: v.caption ?? '' }).caption).map(([id, t]) => [id, { caption: t.caption }])), thread: v.thread ?? [], withThread: !!v.thread?.length });
 
 export function Composer({ day, short }: { day: string | null; short: string | null }) {
   const { c, locale } = useCal(); const router = useRouter(); const toast = useToast(); const { busy, run } = useDo(); const { settings, nets, busyTimes } = useSetup();
@@ -29,7 +30,7 @@ export function Composer({ day, short }: { day: string | null; short: string | n
   const add = useCallback((files: File[]) => {
     for (const f of files) {
       const key = `${f.name}-${f.size}-${Math.random()}`; const name = nameOf(f.name);
-      setItems((x) => [...x, { key, name, state: 'up', p: 0, copy: copyOf({}, name), at: null }]);
+      setItems((x) => [...x, { key, name, state: 'up', p: 0, copy: copyOf({}, name), opening: 1, at: null }]);
       line.current = line.current.then(async () => {
         try {
           const a = await upload(f, (p) => patch(key, { p })); patch(key, { state: 'prepare' });
@@ -39,9 +40,9 @@ export function Composer({ day, short }: { day: string | null; short: string | n
       });
     }
   }, [c, locale, patch]);
-  const addStudio = useCallback((v: Studio) => setItems((x) => (x.some((i) => i.video?.shortId === v.shortId) ? x.filter((i) => i.video?.shortId !== v.shortId) : [...x, { key: v.shortId!, name: v.name, state: 'ready', p: 1, video: v, copy: copyOf(v), at: null }])), []);
+  const addStudio = useCallback((v: Studio) => setItems((x) => (x.some((i) => i.video?.shortId === v.shortId) ? x.filter((i) => i.video?.shortId !== v.shortId) : [...x, { key: v.shortId!, name: v.name, state: 'ready', p: 1, video: v, copy: copyOf(v), opening: v.opening ?? 1, at: null }])), []);
   useEffect(() => { if (dropped.files.length) add(dropped.files.splice(0)); }, [add]);
-  useEffect(() => { void apiFetch<{ videos: Studio[] }>('/api/posts/studio').then((r) => { setStudio(r.videos); const s = r.videos.find((v) => v.shortId === short); if (s) setItems((x) => (x.some((i) => i.key === s.shortId) ? x : [...x, { key: s.shortId!, name: s.name, state: 'ready', p: 1, video: s, copy: copyOf(s), at: null }])); }).catch(() => setStudio([])); }, [short]);
+  useEffect(() => { void apiFetch<{ videos: Studio[] }>('/api/posts/studio').then((r) => { setStudio(r.videos); const s = r.videos.find((v) => v.shortId === short); if (s) setItems((x) => (x.some((i) => i.key === s.shortId) ? x : [...x, { key: s.shortId!, name: s.name, state: 'ready', p: 1, video: s, copy: copyOf(s), opening: s.opening ?? 1, at: null }])); }).catch(() => setStudio([])); }, [short]);
 
   // Every video without an hour of its own gets the next free one.
   const times = useMemo(() => {
@@ -53,9 +54,9 @@ export function Composer({ day, short }: { day: string | null; short: string | n
 
   const list = choices ?? []; const good = items.filter((i) => i.state !== 'failed'); const waiting = good.some((i) => i.state !== 'ready');
   const usd = nets ? Math.round(good.reduce((n, i) => n + priceOf(list, i.copy, nets), 0) * 1000) / 1000 : 0;
-  const blocked = good.some((i) => i.video && stops(list, i.copy, i.video.facts).some((p) => p.stop)); const noTime = good.some((i) => !times.get(i.key));
+  const blocked = good.some((i) => i.video && stops(list, i.copy, factsOf(i.video, i.opening)).some((p) => p.stop)); const noTime = good.some((i) => !times.get(i.key));
   const send = (schedule: boolean) => run(schedule ? 'go' : 'draft', async () => {
-    await apiFetch('/api/posts', { body: { schedule, approvedUsd: schedule ? usd : 0, posts: good.map((i) => ({ ...(i.video!.shortId ? { shortId: i.video!.shortId } : { videoAssetId: i.video!.videoAssetId, thumbAssetId: i.video!.thumbAssetId }), title: i.copy.title, caption: i.copy.caption, hashtags: tagsOf(i.copy.tags), language: i.video!.language, aiMade: i.copy.aiMade, scheduledAt: schedule ? times.get(i.key) : null, targets: targetsFrom(list, i.copy) })) } });
+    await apiFetch('/api/posts', { body: { schedule, approvedUsd: schedule ? usd : 0, posts: good.map((i) => ({ ...(i.video!.shortId ? { shortId: i.video!.shortId, opening: i.opening } : { videoAssetId: i.video!.videoAssetId, thumbAssetId: i.video!.thumbAssetId }), title: i.copy.title, caption: i.copy.caption, hashtags: tagsOf(i.copy.tags), language: i.video!.language, aiMade: i.copy.aiMade, scheduledAt: schedule ? times.get(i.key) : null, targets: targetsFrom(list, i.copy) })) } });
     toast('ok', schedule ? (settings?.live ? c.make.done : c.make.doneOff) : c.act.save);
     const first = [...times.values()].filter(Boolean).sort()[0]; router.push(schedule && first ? `/calendar?day=${dayOf(first, settings!.timeZone)}` : '/calendar'); return true;
   });
@@ -96,7 +97,7 @@ export function Composer({ day, short }: { day: string | null; short: string | n
                     {i.state !== 'failed' && <button type="button" className={cx('btn mt-3 w-full !justify-start whitespace-normal text-start sm:w-auto', at ? 'btn-soft' : 'btn-danger')} onClick={() => setPicking(i.key)}>{at ? clock.full(at) : c.make.needTime}<span className="ms-auto text-xs font-normal text-cyan sm:ms-3">{c.act.move}</span></button>}
                   </div>
                 </div>
-                {i.state === 'ready' && i.video && <div className="mt-3 space-y-3"><Problems list={stops(list, i.copy, i.video.facts)} /><details open={items.length === 1}><summary className="flex min-h-10 cursor-pointer items-center text-sm text-cyan">{c.act.edit}</summary><div className="pt-2"><CopyFields value={i.copy} choices={list} language={i.video.language} onChange={(copy) => patch(i.key, { copy })} /></div></details></div>}
+                {i.state === 'ready' && i.video && <div className="mt-3 space-y-3"><OpeningPick second={i.video.second} value={i.opening} onChange={(opening) => patch(i.key, { opening })} /><Problems list={stops(list, i.copy, factsOf(i.video, i.opening))} /><details open={items.length === 1}><summary className="flex min-h-10 cursor-pointer items-center text-sm text-cyan">{c.act.edit}</summary><div className="pt-2"><CopyFields value={i.copy} choices={list} language={i.video.language} onChange={(copy) => patch(i.key, { copy })} /></div></details></div>}
               </li>); })}
           </ul>
           <p className="mt-5 text-sm text-mute">{fill(c.computer, { n: settings.lateMinutes })}</p>

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { http, httpJson, type HttpOptions } from '../providers/http';
 import { ProviderError, type AdapterContext } from '../providers/types';
 import type { PublishPlatform } from './captions';
-import { lettersIn, network, type NetworkId } from './networks';
+import { fullText, network, withTags, type NetworkId } from './networks';
 
 export interface PublishInput {
   videoPath: string;
@@ -20,6 +20,8 @@ export interface PublishInput {
   title: string;
   caption: string;
   hashtags: string[];
+  /** The posts after the first one, where the network has threads. */
+  thread?: string[];
   privacy: 'public' | 'private' | 'unlisted';
   scheduledAt?: Date | null;
   account: { externalId: string | null; tokens: Record<string, string> };
@@ -51,15 +53,6 @@ function token(input: PublishInput, platform: string): string {
   if (!t) throw new ProviderError(`${platform}: account is not connected (no access token)`, 401, false, platform);
   return t;
 }
-const withTags = (caption: string, tags: string[]) => {
-  const missing = tags.filter((t) => !caption.includes(t));
-  return missing.length ? `${caption}\n\n${missing.join(' ')}`.trim() : caption;
-};
-/** The text with as many of its hashtags as fit. */
-export const fullText = (id: NetworkId, i: Pick<PublishInput, 'caption' | 'hashtags'>) => {
-  for (let n = i.hashtags.length; n > 0; n--) { const t = withTags(i.caption, i.hashtags.slice(0, n)); if (lettersIn(id, t) <= network(id).text) return t; }
-  return i.caption;
-};
 /** Asks again and again until the network has finished with the file. */
 async function until<T>(ctx: Omit<AdapterContext, 'credentials'>, tries: number, everyMs: number, ask: () => Promise<T | null>): Promise<T | null> {
   for (let i = 0; i < tries; i++) {
@@ -122,7 +115,7 @@ export const tiktok: PublishAdapter = {
     const chunk = Math.min(size, 10 * 1024 * 1024);
     const chunks = Math.max(1, Math.floor(size / chunk));
     const init = await call<{ data?: { publish_id?: string; upload_url?: string } }>('video/init/', {
-      post_info: { title: withTags(input.caption, input.hashtags).slice(0, 2200), privacy_level: pub ? 'PUBLIC_TO_EVERYONE' : 'SELF_ONLY', disable_duet: false, disable_comment: !!who.data?.comment_disabled, disable_stitch: false, brand_content_toggle: false, brand_organic_toggle: false, ...(input.ai ? { is_aigc: true } : {}) },
+      post_info: { title: fullText('tiktok', input), privacy_level: pub ? 'PUBLIC_TO_EVERYONE' : 'SELF_ONLY', disable_duet: false, disable_comment: !!who.data?.comment_disabled, disable_stitch: false, brand_content_toggle: false, brand_organic_toggle: false, ...(input.ai ? { is_aigc: true } : {}) },
       source_info: { source: 'FILE_UPLOAD', video_size: size, chunk_size: chunk, total_chunk_count: chunks },
     });
     const { publish_id, upload_url } = init.data ?? {};
@@ -230,7 +223,12 @@ export const x: PublishAdapter = {
     });
     if (!ready) throw new ProviderError('x: the video is still being processed', null, true, 'x');
     const post = await final(() => httpJson<{ data: { id: string } }>('x', `${X}/tweets`, c, { headers, body: { text: fullText('x', input), media: { media_ids: [id] }, ...(input.ai ? { made_with_ai: true } : {}) } }));
-    return { status: 'published', externalPostId: post.data.id, externalUrl: `https://x.com/i/web/status/${post.data.id}` };
+    // The first post is out. Whatever happens from here on, it is never sent again: a thread that stops in the middle is said, not repeated.
+    let last = post.data.id; let cut = false;
+    for (const text of input.thread ?? []) {
+      try { last = (await httpJson<{ data: { id: string } }>('x', `${X}/tweets`, c, { headers, body: { text, reply: { in_reply_to_tweet_id: last } } })).data.id; } catch { cut = true; break; }
+    }
+    return { status: 'published', externalPostId: post.data.id, externalUrl: `https://x.com/i/web/status/${post.data.id}`, note: cut ? 'THREAD_CUT' : undefined };
   },
 };
 

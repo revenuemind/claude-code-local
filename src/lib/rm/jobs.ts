@@ -18,7 +18,10 @@ import { buildShort } from './pipeline';
 import { advance, getShort, patchShort, type ShortRow } from './service';
 import { getSettings } from './settings';
 import { pythonPath, transcribe } from './transcribe';
-import { narrationOf, scriptSchema, type TemplateId, type Word } from './types';
+import { narrationOf, scriptSchema, type TemplateId, type Timing, type Word } from './types';
+import { cutOf, makeOpening, picturesPdf, pickOpening, renderSlides } from './kit';
+import { dropFiles, setKit, startKit } from './kit-service';
+import { kitOf, type Kit } from './versions';
 import { checkVoice, narrate, voiceWarnings, withVoiceNote } from './voice';
 import { reviseScript, writeScript } from './writer';
 
@@ -125,10 +128,49 @@ const build = forShort(async (ctx, s, work) => {
       script: sc, videoAssetId: video.id, thumbAssetId: thumb.id, srt: r.srt, qa: r.qa as unknown as Array<Record<string, unknown>>, timing: r.timing as unknown as Record<string, unknown>,
       versions: [...s.versions, { videoAssetId: video.id, at: new Date().toISOString(), note: s.notes.at(-1)?.text }].slice(-12),
     });
+    if (!failed.length) await startKit(ctx.db, actorOf(ctx), s.id).catch((e: Error) => console.warn('[rm] the other versions were not started:', e.message));
     await recordUsage(ctx.db, { orgId: s.orgId, userId: ctx.job.createdBy, kind: 'render.seconds', quantity: r.timing.durationMs / 1000, jobId: ctx.job.id });
     return { videoAssetId: video.id };
   } finally { release(); }
 });
+
+/**
+ * After a video is finished: the carousel pictures, their PDF and the second opening. The video itself is
+ * already waiting for the owner, so a failure here is only said in its place and nothing else changes.
+ */
+const kit: Handler = async (ctx) => {
+  const p = ctx.job.payload as { shortId: string; scene?: number }; const s = await getShort(ctx.db, ctx.job.orgId, p.shortId); const now = kitOf(s);
+  if (!now || now.jobId !== ctx.job.id || !s.videoAssetId || !s.timing) return { skipped: true };
+  const put = async (patch: Partial<Kit>) => { const k = kitOf(await getShort(ctx.db, s.orgId, s.id)); if (k?.jobId === ctx.job.id) await setKit(ctx.db, s.id, { ...k, ...patch }); };
+  const previous = rendering; let release = () => {}; rendering = new Promise<void>((r) => { release = r; });
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rm-studio-')); fs.writeFileSync(path.join(work, 'owner.pid'), String(process.pid));
+  const beat = setInterval(() => { void ctx.progress(0.5).catch(() => {}); }, 30_000);
+  try {
+    await previous; if (ctx.signal.aborted) throw new Error('canceled');
+    const sc = scriptSchema.parse(s.script); const timing = s.timing as unknown as Timing; const base = { orgId: s.orgId, createdBy: ctx.job.createdBy, source: 'render' as const, meta: { shortId: s.id } }; const short = s.id.slice(0, 8);
+    const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null;
+    const made: Partial<Kit> = {}; const trouble: string[] = [];
+    if (p.scene === undefined || !now.slides.length) try {
+      const images: Record<string, string> = {};
+      for (const x of sc.scenes) if (x.visual.type === 'media') { const f = await localFile(ctx, x.visual.assetId).catch(() => null); if (f) images[x.visual.assetId] = f; }
+      const files = await renderSlides({ dir: path.join(work, 'project'), work, script: sc, language: s.language as 'he', logo: brand?.logoAssetId ? await localFile(ctx, brand.logoAssetId).catch(() => null) : null, images, signal: ctx.signal });
+      made.slides = [];
+      for (const [i, f] of files.entries()) made.slides.push((await createAssetFromFile(ctx.db, { ...base, name: `carousel-${short}-${i + 1}.jpg`, filePath: f, mimeType: 'image/jpeg', kind: 'thumbnail' })).id);
+      const pdf = path.join(work, 'carousel.pdf'); fs.writeFileSync(pdf, picturesPdf(files.map((f) => fs.readFileSync(f))));
+      made.pdf = (await createAssetFromFile(ctx.db, { ...base, name: `carousel-${short}.pdf`, filePath: pdf, mimeType: 'application/pdf', kind: 'document' })).id;
+      await put(made);
+    } catch (e) { if (ctx.signal.aborted) throw e; trouble.push((e as Error).message); }
+    const cut = p.scene !== undefined ? cutOf(timing, p.scene) : pickOpening(sc, timing);
+    if (cut) try {
+      const out = path.join(work, 'opening.mp4'); await makeOpening(await localFile(ctx, s.videoAssetId), cut, out, ctx.signal);
+      made.alt = { ...cut, assetId: (await createAssetFromFile(ctx.db, { ...base, name: `short-${short}-opening-2.mp4`, filePath: out, mimeType: 'video/mp4', kind: 'render' })).id };
+    } catch (e) { if (ctx.signal.aborted) throw e; trouble.push((e as Error).message); }
+    const before = now.alt; await put({ ...made, state: trouble.length ? 'failed' : 'ready', error: trouble.length ? trouble.join(' | ').slice(0, 600) : undefined });
+    if (made.alt && before) await dropFiles(ctx.db, actorOf(ctx), { ...now, slides: [], pdf: null });
+    return { slides: made.slides?.length ?? 0, opening: !!made.alt };
+  } catch (e) { await put({ state: 'failed', error: (e as Error).message.slice(0, 600) }); throw Object.assign(e as Error, { retryable: false }); }
+  finally { release(); clearInterval(beat); fs.rmSync(work, { recursive: true, force: true }); }
+};
 
 /** The free voice of this computer: reads the script, and the speech recognition listens that every word is clear. */
 async function freeVoice(ctx: JobContext, s: ShortRow, work: string) {
@@ -196,4 +238,4 @@ const avatar = forShort(async (ctx, s, work) => {
   return { pieces: pieces.length };
 });
 
-export const SHORT_HANDLERS = { 'short.script': script, 'short.build': build, 'short.voice': voice, 'short.avatar': avatar };
+export const SHORT_HANDLERS = { 'short.script': script, 'short.build': build, 'short.voice': voice, 'short.avatar': avatar, 'short.kit': kit };
