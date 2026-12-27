@@ -11,3 +11,6 @@ __pycache__/
 orchestrator.key
 .cache/
 site/
+
+# Plugin runtime status (rewritten every session)
+.claude-flow/*/status.json
