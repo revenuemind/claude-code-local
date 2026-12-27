@@ -15,4 +15,6 @@ export async function register() {
   startWorker(db);
   const { startDaily } = await import('./lib/rm/daily'); startDaily(db);
   const { startViews } = await import('./lib/rm/views'); startViews(db);
+  const { startNotify } = await import('./lib/rm/notify'); startNotify(db);
+  const { startBackup } = await import('./lib/rm/backup'); startBackup(db);
 }

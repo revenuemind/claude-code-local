@@ -9,6 +9,7 @@ bdi { unicode-bidi: isolate; }
 /* top band */
 #logo { position: absolute; left: 0; right: 0; top: 90px; height: 72px; display: flex; justify-content: center; }
 #logo img { height: 72px; max-width: 520px; object-fit: contain; }
+#logo b { max-width: 640px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; font-size: 50px; line-height: 72px; color: #312e81; }
 .corner-l, .corner-r { position: absolute; top: 176px; width: 64px; height: 64px; border-top: 5px solid var(--accent); }
 .corner-l { left: 54px; border-left: 5px solid var(--accent); border-top-left-radius: 16px; }
 .corner-r { right: 54px; border-right: 5px solid var(--accent); border-top-right-radius: 16px; }

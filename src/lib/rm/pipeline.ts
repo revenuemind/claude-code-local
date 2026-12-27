@@ -1,4 +1,5 @@
 /** Script (and optional voice / presenter) → finished MP4. Used by the job worker and by the command line. */
+import type { Look } from './look';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FFMPEG, run } from '../media/ffmpeg';
@@ -23,7 +24,7 @@ export interface BuildInput {
   presenter?: { file: string; faceY?: number; strip?: string } | null;
   music?: { mood: SynthOptions['mood']; seed: number; volume?: number } | { file: string; volume?: number } | null;
   effects?: boolean;
-  logo?: string | null;
+  look?: Look | null;
   images?: Record<string, string>;
   quality?: 'draft' | 'looks' | 'delivery';
   skipLayoutCheck?: boolean;
@@ -79,7 +80,7 @@ export async function buildShort(o: BuildInput): Promise<BuildResult> {
       presenter = { ...presenter, file: held, durationMs: await durationMs(held) };
     }
   }
-  const { captions } = composeProject({ dir: project, script: o.script, timing, template: o.template, language: o.language, voice, aiVoice: !!o.voice?.ai, music, musicVolume, effects: o.effects, level, presenter, logo: o.logo, images: o.images });
+  const { captions } = composeProject({ dir: project, script: o.script, timing, template: o.template, language: o.language, voice, aiVoice: !!o.voice?.ai, music, musicVolume, effects: o.effects, level, presenter, look: o.look, images: o.images });
 
   let layout: Awaited<ReturnType<typeof checkProject>> | null = null;
   if (!o.skipLayoutCheck) { await stage('check', 0.16); layout = await checkProject(project, o.signal); }

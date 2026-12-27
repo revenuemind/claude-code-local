@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1.5. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
+Version 1.6. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -110,6 +110,30 @@ It takes about half a minute. A video from an older version has the button **ל�
 ## Views
 
 The screen **צפיות** (Views) shows only numbers that a network gave or that the owner typed. Before anything is posted it is empty and says what is missing. YouTube, Instagram, Facebook and Vimeo give numbers for free once connected; an account that was connected before version 1.5 has to be connected once more, because reading numbers is another permission. X charges $0.005 for every post it reads, so it is read only on a press that shows the price. Bluesky gives likes only. For all other networks the owner types the number.
+
+## Clients
+
+The screen **לקוחות** (Clients) keeps every client in a workspace of its own: logo, colors, business text, videos, topics, calendar, network accounts and views. Nothing passes between workspaces. The studio takes the colors from the logo, and every new video of that client comes out in them. The owner's own videos look as they did.
+
+- The name at the top of the menu says which workspace is open, and switches between them.
+- A new client starts quiet: daily videos and posting are off. All workspaces share the owner's Claude plan and this computer, and videos are made one at a time.
+- A client's accounts are connected on the client's own networks screen. An app code that the owner already entered for a network is used for the clients too, and each client signs in with an account of its own.
+- Archiving a client deletes nothing. It stops its daily videos and its posting.
+
+## Notice on the phone
+
+Settings, "התראה לטלפון". **Off until the owner turns it on: leave it off while installing.** It uses ntfy, a free app that needs no account. One message says how many videos wait, for all clients together, between 08:00 and 22:00. The messages pass through the ntfy.sh server, so they hold no topic and no client name. A server of the owner's own can be typed there instead. A tap opens the studio only when the phone access above is set up.
+
+## Backup
+
+On from the first start. Once a day the studio saves its database into `data\backups` and keeps the newest five. It is small, and it is skipped when less than 1.2 GB would stay free. In Settings the owner can add a folder on another drive: the videos and recordings are copied there too, and nothing is ever deleted from there. The key that locks the connected accounts is not in the backup, so on a new computer the networks are connected again.
+
+```powershell
+npm run rm:restore                 # shows the backups
+npm run rm:stop
+npm run rm:restore -- <name>       # goes back to one, and keeps what was there before
+npm run rm:open
+```
 
 ## The narration voice
 

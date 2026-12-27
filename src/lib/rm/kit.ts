@@ -2,6 +2,7 @@
  * What else comes out of one finished video, on this computer and at no cost: carousel pictures from the
  * same scenes, a PDF of them for LinkedIn, and a second opening that starts from the strongest moment.
  */
+import { paint, paintPage, type Look } from './look';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FFMPEG, run } from '../media/ffmpeg';
@@ -21,8 +22,8 @@ export function slideText(s: string, max = 170): string {
   return out.trim() || `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
 }
 
-export function composeSlides(o: { dir: string; script: Script; language: 'he' | 'en'; logo?: string | null; images?: Record<string, string>; accent?: string }) {
-  const { put, icons, logo, fonts } = prepareFolder(o.dir, o.logo);
+export function composeSlides(o: { dir: string; script: Script; language: 'he' | 'en'; look?: Look | null; images?: Record<string, string>; accent?: string }) {
+  const { put, icons, logo, fonts } = prepareFolder(o.dir, o.look);
   const images = Object.fromEntries(Object.entries(o.images ?? {}).map(([id, f], i) => [id, put(f, `img${i}`)]));
   const rtl = o.language === 'he'; const n = o.script.scenes.length;
   const slides = o.script.scenes.map((s: Scene, i) => {
@@ -36,7 +37,7 @@ export function composeSlides(o: { dir: string; script: Script; language: 'he' |
 <div class="foot clip" id="f${i}" data-start="${from}" data-duration="${SECONDS}" data-track-index="5"><div class="pips">${dots}</div>${i < n - 1 ? `<span>${rtl ? 'להחליק' : 'Swipe'}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${rtl ? 'M19 12H5m6 6-6-6 6-6' : 'M5 12h14m-6 6 6-6-6-6'}"/></svg></span>` : ''}</div></div>`;
   });
   const css = fs.readFileSync(path.join(RM_DIR, 'template/style.css'), 'utf8') + fs.readFileSync(path.join(RM_DIR, 'template/slides.css'), 'utf8');
-  fs.writeFileSync(path.join(o.dir, 'index.html'), `<!doctype html>
+  fs.writeFileSync(path.join(o.dir, 'index.html'), paintPage(`<!doctype html>
 <html lang="${o.language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=${SLIDE.width}, height=${SLIDE.height}"><title>${esc(o.script.title)}</title>
 <script src="assets/gsap.min.js"></script>
 <style>
@@ -46,13 +47,13 @@ ${css}
 <body>
 <div id="root" class="t-story t-slides" dir="${rtl ? 'rtl' : 'ltr'}" data-dir="${rtl ? 'rtl' : 'ltr'}" data-composition-id="main" data-start="0" data-duration="${n * SECONDS}" data-width="${SLIDE.width}" data-height="${SLIDE.height}" data-fps="30">
 <div id="bg"></div><div id="bgdots" data-layout-ignore></div>
-<div id="logo"><img src="${logo}" alt=""></div>
+${logo}
 <div id="cardglow"></div><div id="card"><div class="grid"></div><div id="scan" data-layout-ignore></div></div>
 ${slides.join('\n')}
 <div id="bar" hidden><div></div></div>
 </div>
 <script src="assets/runtime.js"></script>
-</body></html>`);
+</body></html>`, o.look));
   return { times: o.script.scenes.map((_, i) => i * SECONDS + SECONDS - 0.5) };
 }
 
@@ -116,13 +117,13 @@ export function pickOpening(script: Script, timing: Timing): Cut | null {
 }
 
 /** The same video with that moment in front of it. Nothing is made anew, so it fits any voice. */
-export async function makeOpening(video: string, cut: Cut, out: string, signal?: AbortSignal) {
+export async function makeOpening(video: string, cut: Cut, out: string, signal?: AbortSignal, look?: Look | null) {
   const a = (cut.from / 1000).toFixed(3); const b = (cut.to / 1000).toFixed(3); const d = (cut.to - cut.from) / 1000;
   const whoosh = path.join(RM_DIR, 'assets', 'sfx', 'whoosh.wav');
   await run(FFMPEG, ['-y', '-v', 'error', '-i', video, '-i', whoosh, '-filter_complex', [
     '[0:v]split=2[v1][v2]', '[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[a1][a2]',
     // The progress line at the bottom belongs to the full video, so it is hidden in the moment in front.
-    `[v1]trim=${a}:${b},setpts=PTS-STARTPTS,drawbox=x=0:y=ih-10:w=iw:h=10:color=0xdcd9fb:t=fill,fps=30,format=yuv420p[t]`,
+    `[v1]trim=${a}:${b},setpts=PTS-STARTPTS,drawbox=x=0:y=ih-10:w=iw:h=10:color=${paint('#dcd9fb', look).replace('#', '0x')}:t=fill,fps=30,format=yuv420p[t]`,
     `[a1]atrim=${a}:${b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st=${Math.max(0, d - 0.12).toFixed(3)}:d=0.12[ta]`,
     '[v2]fps=30,format=yuv420p[f]', '[t][ta][f][a2]concat=n=2:v=1:a=1[v][m]',
     `[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay=${Math.max(0, Math.round(d * 1000) - 140)}:all=1[w]`, '[m][w]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94[a]',

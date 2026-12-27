@@ -1,4 +1,5 @@
 /** Script + timing → a self-contained HyperFrames project folder (index.html + assets/). */
+import { orbOf, paintPage, type Look } from './look';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildCaptions, type Caption } from './captions';
@@ -23,7 +24,7 @@ export interface ComposeInput {
   /** Loudness of the voice, 30 values a second, 0..1. */
   level?: number[];
   presenter?: { file: string; durationMs: number; faceY: number; strip: string } | null;
-  logo?: string | null;
+  look?: Look | null;
   images?: Record<string, string>;
 }
 
@@ -40,17 +41,19 @@ function capHtml(c: Caption, i: number): string {
 }
 
 /** The folder of a project with what every page needs: the runtime, the fonts, the icons and the logo. */
-export function prepareFolder(dir: string, logoFile?: string | null) {
+export function prepareFolder(dir: string, look?: Look | null) {
   const A = path.join(dir, 'assets');
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(A, 'fonts'), { recursive: true });
   const src = path.join(RM_DIR, 'assets');
   for (const f of fs.readdirSync(path.join(src, 'fonts'))) fs.copyFileSync(path.join(src, 'fonts', f), path.join(A, 'fonts', f));
   fs.copyFileSync(path.join(src, 'gsap.min.js'), path.join(A, 'gsap.min.js'));
-  fs.copyFileSync(path.join(RM_DIR, 'template/runtime.js'), path.join(A, 'runtime.js'));
+  fs.writeFileSync(path.join(A, 'runtime.js'), `window.__RM_ORB=${JSON.stringify(orbOf(look))};\n${fs.readFileSync(path.join(RM_DIR, 'template/runtime.js'), 'utf8')}`);
   const put = (file: string, name: string) => { const n = `${name}${path.extname(file).toLowerCase() || '.bin'}`; fs.copyFileSync(file, path.join(A, n)); return `assets/${n}`; };
   const icons = JSON.parse(fs.readFileSync(path.join(src, 'icons.json'), 'utf8')) as Record<string, string>;
-  const logo = put(logoFile && fs.existsSync(logoFile) ? logoFile : path.join(src, 'logo-lockup.png'), 'logo');
+  // A client without a logo gets the name in writing, never the logo of someone else.
+  const own = look?.logo && fs.existsSync(look.logo) ? look.logo : null;
+  const logo = `<div id="logo">${!own && look?.name ? `<b>${esc(look.name)}</b>` : `<img src="${put(own ?? path.join(src, 'logo-lockup.png'), 'logo')}" alt="">`}</div>`;
   const face = (w: string, sub: 'hebrew' | 'latin') => `@font-face{font-family:'Heebo';font-weight:${w};src:url('assets/fonts/heebo-${sub}-${w}-normal.woff2') format('woff2');unicode-range:${sub === 'hebrew' ? 'U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F' : 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2011-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'}}`;
   const fonts = ['500', '700', '800', '900'].flatMap((w) => [face(w, 'hebrew'), face(w, 'latin')]).join('\n')
     + ['500', '700', '800'].map((w) => `@font-face{font-family:'RM Mono';font-weight:${w};src:url('assets/fonts/jetbrains-mono-latin-${w}-normal.woff2') format('woff2')}`).join('\n');
@@ -58,7 +61,7 @@ export function prepareFolder(dir: string, logoFile?: string | null) {
 }
 
 export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: SfxCue[] } {
-  const { A, src, put, icons, logo, fonts } = prepareFolder(o.dir, o.logo);
+  const { A, src, put, icons, logo, fonts } = prepareFolder(o.dir, o.look);
   const images = Object.fromEntries(Object.entries(o.images ?? {}).map(([id, f], i) => [id, put(f, `img${i}`)]));
 
   const D = o.timing.durationMs / 1000;
@@ -116,7 +119,7 @@ ${css}
 <body>
 <div id="root" class="${avatar ? 't-avatar' : 't-story'}" dir="${rtl ? 'rtl' : 'ltr'}" data-dir="${rtl ? 'rtl' : 'ltr'}" data-composition-id="main" data-start="0" data-duration="${r(D)}" data-width="1080" data-height="1920" data-fps="30">
 <div id="bg"></div><div id="bgdots" data-layout-ignore></div>${orb}
-<div id="logo"><img src="${logo}" alt=""></div><div class="corner-l"></div><div class="corner-r"></div>${dots}
+${logo}<div class="corner-l"></div><div class="corner-r"></div>${dots}
 ${o.aiVoice ? `<div id="ai">${rtl ? 'קול AI' : 'AI voice'}</div>` : ''}<div id="cat"><i></i><span>${rich(o.script.category)}</span></div>
 <div id="cardglow"></div><div id="card"><div class="grid"></div><div id="scan" data-layout-ignore></div></div>
 ${presenter}
@@ -128,6 +131,6 @@ ${audio.join('\n')}
 <script>window.__RM_LEVEL=${JSON.stringify(level)};</script>
 <script src="assets/runtime.js"></script>
 </body></html>`;
-  fs.writeFileSync(path.join(o.dir, 'index.html'), html);
+  fs.writeFileSync(path.join(o.dir, 'index.html'), paintPage(html, o.look));
   return { captions, sfx: sfxClean };
 }

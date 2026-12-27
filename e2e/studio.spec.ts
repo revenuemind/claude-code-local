@@ -130,7 +130,7 @@ test.describe.serial('AI Creator Studio', () => {
     }
     await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('link', { name: 'Clients' }).last().click();
-    await page.waitForURL('**/brands');
+    await page.waitForURL('**/clients');
     await ctx.close();
   });
 });

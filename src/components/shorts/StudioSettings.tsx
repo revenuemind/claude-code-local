@@ -5,6 +5,7 @@ import { apiFetch } from '@/lib/client/api';
 import type { Part } from '@/lib/rm/doctor';
 import type { RmSettings } from '@/lib/rm/settings';
 import { Busy, useRm, useRun } from './lib';
+import { BackupCard, NotifyCard } from './SystemCards';
 import { VoicePicker } from './VoicePicker';
 
 interface Phone { installed: boolean; signedIn: boolean; serving: boolean; url: string | null; link: string | null; qr: string | null }
@@ -43,6 +44,7 @@ export function StudioSettings({ initial, exportRoot, local }: { initial: RmSett
                 : <p className="mt-2 text-sm text-ink-2">{phone.installed ? c.phoneSign : c.phoneInstall}</p>}
             </section>
           )}
+          {local && <><NotifyCard /><BackupCard /></>}
           <section className="card p-5">
             <div className="flex items-center justify-between"><h2 className="font-display font-bold">{c.machine}</h2><button className="btn btn-ghost btn-sm" disabled={!!busy} onClick={() => check(true)}><Busy on={busy === 'check'}>{c.recheck}</Busy></button></div>
             {!parts ? <div className="py-6 text-center text-mute"><Spinner /></div> : <ul className="mt-3 divide-y divide-line text-sm">{parts.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 py-2.5"><span>{c.parts[p.id]}</span><span className={cx('min-w-0 truncate text-end', p.ok ? 'text-mute' : p.need === 'must' ? 'text-bad' : 'text-warn')}>{p.ok ? <><bdi>{p.detail}</bdi> <span className="text-ok">✓</span></> : c.missing}</span></li>)}</ul>}

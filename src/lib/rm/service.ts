@@ -21,6 +21,7 @@ import { voiceReady } from './voice';
 import { narrationOf, scriptSchema, TEMPLATES, VOICE_MODES, type Quote, type Script, type ShortStatus } from './types';
 import { offlineScript } from './writer';
 import { fromRoot } from '../root';
+import { getLook, orgName } from './clients';
 import { kitOf } from './versions';
 
 export type ShortRow = typeof rmShorts.$inferSelect;
@@ -91,6 +92,7 @@ export async function createShort(db: DB, actor: Actor, input: unknown, daily: o
   if (d.writer === 'offline') {
     const images = await Promise.all(d.imageAssetIds.map(async (id) => ({ id, name: (await getAsset(db, actor.orgId, id)).name })));
     const script = offlineScript(d.text, d.language, images);
+    if ((await getLook(db, actor.orgId)).client) script.post.hashtags = [`#${(await orgName(db, actor.orgId)).replace(/[^\p{L}\p{N}]+/gu, '')}`];
     return patchShort(db, row.id, { status: 'script_review', script, title: script.title });
   }
   return start(db, actor, row, 'short.script', 'writing');
@@ -227,7 +229,9 @@ export async function approveShort(db: DB, actor: Actor, id: string): Promise<Sh
   const script = asScript(s);
   const now = new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const dir = path.join(exportRoot(), `${day} ${safeName(script.title)} ${s.id.slice(0, 4)}`);
+  // Every client has a folder of its own.
+  const look = await getLook(db, actor.orgId); const root = look.client ? path.join(exportRoot(), safeName(await orgName(db, actor.orgId))) : exportRoot();
+  const dir = path.join(root, `${day} ${safeName(script.title)} ${s.id.slice(0, 4)}`);
   await fs.promises.mkdir(dir, { recursive: true });
   const copy = async (assetId: string | null, name: string) => { if (assetId) await fs.promises.copyFile(await storage().localPath((await getAsset(db, actor.orgId, assetId)).storageKey), path.join(dir, name)); };
   await copy(s.videoAssetId, 'video.mp4');

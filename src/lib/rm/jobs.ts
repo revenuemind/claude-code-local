@@ -6,6 +6,8 @@ import type { JobContext } from '../jobs/handlers';
 import { FFMPEG, run } from '../media/ffmpeg';
 import { createAsset, createAssetFromFile, getAsset } from '../services/assets';
 import { getBrand } from '../services/brands';
+import { videoLook } from './clients';
+import type { Look } from './look';
 import type { Actor } from '../services/context';
 import { resolveCredentials } from '../services/engines';
 import { recordUsage } from '../services/usage';
@@ -77,7 +79,7 @@ const script = forShort(async (ctx, s, work) => {
   const images = await Promise.all(s.imageAssetIds.map(async (id) => ({ id, name: (await getAsset(ctx.db, s.orgId, id)).name })));
   const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null;
   const brief = brand ? [`Client: ${brand.name}`, brand.voice, brand.guidelines].filter(Boolean).join('\n') : st.brief;
-  const input = { kind: s.inputKind as 'topic', text, language, seconds: s.seconds, brief, codeWord: brand ? undefined : st.codeWord, images };
+  const input = { kind: s.inputKind as 'topic', text, language, seconds: s.seconds, brief, codeWord: brand ? undefined : st.codeWord || undefined, images };
   const before = s.script ? scriptSchema.parse(s.script) : null;
   const onDoing = (x: Doing) => setLive(s.id, x.kind === 'write' ? { doing: { kind: 'write', text: '' }, scenes: scenesSoFar(x.text) } : { doing: x });
   const next = note && before ? await reviseScript(input, before, note, !!s.voiceAssetId, ctx.signal, onDoing) : await writeScript(input, ctx.signal, onDoing);
@@ -92,6 +94,12 @@ const script = forShort(async (ctx, s, work) => {
   return { scenes: next.scenes.length };
 });
 
+/** The logo and the colors of the workspace, or the logo of a brand that was chosen for this one video. */
+async function lookOf(ctx: Parameters<Handler>[0], s: ShortRow): Promise<Look | null> {
+  const file = (id: string) => localFile(ctx, id).catch(() => null); const look = await videoLook(ctx.db, s.orgId, file);
+  const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null; const logo = brand?.logoAssetId ? await file(brand.logoAssetId) : null;
+  return logo ? { ...look, logo } : look;
+}
 let rendering: Promise<unknown> = Promise.resolve();
 const build = forShort(async (ctx, s, work) => {
   const previous = rendering; let release = () => {};
@@ -101,7 +109,6 @@ const build = forShort(async (ctx, s, work) => {
     if (ctx.signal.aborted) throw new Error('canceled');
     const own = s.voiceMode === 'auto'; const plain = withVoiceNote(scriptSchema.parse(s.script), s.language as 'he', own);
     const sc = own ? plain : { ...plain, warnings: voiceWarnings(plain.warnings, null) };
-    const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null;
     const ids = new Set(sc.scenes.flatMap((x) => (x.visual.type === 'media' ? [x.visual.assetId] : [])));
     const images: Record<string, string> = {};
     for (const id of ids) { const f = await localFile(ctx, id).catch(() => null); if (f) images[id] = f; }
@@ -113,7 +120,7 @@ const build = forShort(async (ctx, s, work) => {
       voice: s.voiceMode !== 'none' && s.voiceAssetId ? { file: await localFile(ctx, s.voiceAssetId), words: (s.voiceWords as Word[] | null) ?? undefined, ai: own || s.voiceMode === 'elevenlabs' } : null,
       presenter: s.presenterAssetId ? { file: await localFile(ctx, s.presenterAssetId), faceY: s.presenterFaceY } : null,
       music: s.music === 'none' ? null : { mood: s.music as 'inspiring', seed: parseInt(s.id.slice(0, 6), 16) || 1 },
-      logo: brand?.logoAssetId ? await localFile(ctx, brand.logoAssetId).catch(() => null) : null, images,
+      look: await lookOf(ctx, s), images,
       quality: (process.env.RM_QUALITY as 'looks') || 'looks', livePicture,
       onTiming: (t) => setLive(s.id, { ends: t.scenes.map((x) => x.end) }), onFrame: (n, of) => setFrame(s.id, n, of),
       onStage: async (stage, p) => { if (stage !== 'render' || Date.now() - saved > 1500) { saved = Date.now(); await patchShort(ctx.db, s.id, { stage, progress: p }); await ctx.progress(p); } },
@@ -148,12 +155,11 @@ const kit: Handler = async (ctx) => {
   try {
     await previous; if (ctx.signal.aborted) throw new Error('canceled');
     const sc = scriptSchema.parse(s.script); const timing = s.timing as unknown as Timing; const base = { orgId: s.orgId, createdBy: ctx.job.createdBy, source: 'render' as const, meta: { shortId: s.id } }; const short = s.id.slice(0, 8);
-    const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null;
     const made: Partial<Kit> = {}; const trouble: string[] = [];
     if (p.scene === undefined || !now.slides.length) try {
       const images: Record<string, string> = {};
       for (const x of sc.scenes) if (x.visual.type === 'media') { const f = await localFile(ctx, x.visual.assetId).catch(() => null); if (f) images[x.visual.assetId] = f; }
-      const files = await renderSlides({ dir: path.join(work, 'project'), work, script: sc, language: s.language as 'he', logo: brand?.logoAssetId ? await localFile(ctx, brand.logoAssetId).catch(() => null) : null, images, signal: ctx.signal });
+      const files = await renderSlides({ dir: path.join(work, 'project'), work, script: sc, language: s.language as 'he', look: await lookOf(ctx, s), images, signal: ctx.signal });
       made.slides = [];
       for (const [i, f] of files.entries()) made.slides.push((await createAssetFromFile(ctx.db, { ...base, name: `carousel-${short}-${i + 1}.jpg`, filePath: f, mimeType: 'image/jpeg', kind: 'thumbnail' })).id);
       const pdf = path.join(work, 'carousel.pdf'); fs.writeFileSync(pdf, picturesPdf(files.map((f) => fs.readFileSync(f))));
@@ -162,7 +168,7 @@ const kit: Handler = async (ctx) => {
     } catch (e) { if (ctx.signal.aborted) throw e; trouble.push((e as Error).message); }
     const cut = p.scene !== undefined ? cutOf(timing, p.scene) : pickOpening(sc, timing);
     if (cut) try {
-      const out = path.join(work, 'opening.mp4'); await makeOpening(await localFile(ctx, s.videoAssetId), cut, out, ctx.signal);
+      const out = path.join(work, 'opening.mp4'); await makeOpening(await localFile(ctx, s.videoAssetId), cut, out, ctx.signal, await lookOf(ctx, s));
       made.alt = { ...cut, assetId: (await createAssetFromFile(ctx.db, { ...base, name: `short-${short}-opening-2.mp4`, filePath: out, mimeType: 'video/mp4', kind: 'render' })).id };
     } catch (e) { if (ctx.signal.aborted) throw e; trouble.push((e as Error).message); }
     const before = now.alt; await put({ ...made, state: trouble.length ? 'failed' : 'ready', error: trouble.length ? trouble.join(' | ').slice(0, 600) : undefined });

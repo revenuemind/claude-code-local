@@ -8,6 +8,7 @@ import { decryptSecret, encryptSecret } from '../security/crypto';
 import { assertCan, badRequest, type Actor } from '../services/context';
 import { audit } from '../services/audit';
 import { DEFAULT_HOURS } from './calendar';
+import { getLook, ownerActors } from './clients';
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const day = z.array(time).max(12).transform((a) => [...new Set(a)].sort());
@@ -42,7 +43,9 @@ export async function savePublishSettings(db: DB, actor: Actor, input: unknown):
 /** Facebook and Instagram are one Meta app. */
 const appKey = (p: OAuthPlatform) => (p === 'instagram' || p === 'facebook' ? 'meta' : p);
 export async function oauthApp(db: DB, orgId: string, p: OAuthPlatform): Promise<OAuthApp | null> {
-  const all = (await read(db, orgId, APPS)) as Record<string, string> | undefined; const own = all?.[appKey(p)];
+  // A client's accounts are connected through the app that the studio's owner already has, unless the client has one.
+  const all = async (org: string) => ((await read(db, org, APPS)) as Record<string, string> | undefined)?.[appKey(p)];
+  let own = await all(orgId); if (!own && (await getLook(db, orgId)).client) { const main = (await ownerActors(db))[0]; if (main && main.orgId !== orgId) own = await all(main.orgId); }
   return own ? (JSON.parse(decryptSecret(own)) as OAuthApp) : envApp(p);
 }
 export async function saveOauthApp(db: DB, actor: Actor, p: OAuthPlatform, input: unknown) {

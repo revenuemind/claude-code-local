@@ -12,12 +12,13 @@ import { rmDict } from './shorts/dict';
 export interface ShellActor { name: string; email: string; orgName: string; orgId: string; role: string; isPlatformAdmin: boolean }
 
 /** The short-video studio is the product; the full editor and its libraries stay one level down. */
-const MAIN = [{ href: '/shorts', key: 'shorts' }, { href: '/shorts/new', key: 'make' }, { href: '/daily', key: 'daily' }, { href: '/calendar', key: 'calendar' }, { href: '/views', key: 'views' }, { href: '/brands', key: 'clients' }, { href: '/engines', key: 'engines' }, { href: '/shorts/settings', key: 'settings' }] as const;
+const MAIN = [{ href: '/shorts', key: 'shorts' }, { href: '/shorts/new', key: 'make' }, { href: '/daily', key: 'daily' }, { href: '/calendar', key: 'calendar' }, { href: '/views', key: 'views' }, { href: '/clients', key: 'clients' }, { href: '/engines', key: 'engines' }, { href: '/shorts/settings', key: 'settings' }] as const;
 const NAV: Array<{ href: string; key: string; icon: string; admin?: boolean }> = [
   { href: '/dashboard', key: 'nav.dashboard', icon: '◧' },
   { href: '/projects', key: 'nav.projects', icon: '▤' },
   { href: '/templates', key: 'nav.templates', icon: '❖' },
   { href: '/assets', key: 'nav.assets', icon: '▦' },
+  { href: '/brands', key: 'nav.brands', icon: '◐' },
   { href: '/publishing', key: 'nav.publishing', icon: '➤' },
   { href: '/usage', key: 'nav.usage', icon: '◔' },
   { href: '/team', key: 'nav.team', icon: '☷' },
@@ -32,7 +33,10 @@ export function Shell({ actor, children }: { actor: ShellActor; children: ReactN
   const [open, setOpen] = useState(false);
   const [orgs, setOrgs] = useState<Array<{ id: string; name: string }>>([]);
   useEffect(() => { setOpen(false); }, [path]);
-  useEffect(() => { apiFetch<{ orgs: Array<{ id: string; name: string }> }>('/api/auth/me').then((r) => setOrgs(r.orgs)).catch(() => {}); }, []);
+  useEffect(() => {
+    const load = () => { apiFetch<{ orgs: Array<{ id: string; name: string }> }>('/api/auth/me').then((r) => setOrgs(r.orgs)).catch(() => {}); };
+    load(); window.addEventListener('rm-clients', load); return () => window.removeEventListener('rm-clients', load);
+  }, []);
 
   const signOut = async () => { await apiFetch('/api/auth/logout', { body: {} }).catch(() => {}); window.location.href = '/login'; };
   const switchOrg = async (orgId: string) => { await apiFetch('/api/auth/switch-org', { body: { orgId } }); window.location.href = '/shorts'; };
@@ -48,6 +52,7 @@ export function Shell({ actor, children }: { actor: ShellActor; children: ReactN
         <img src="/brand/logo-lockup.png" alt="RevenueMind" className="h-9 w-auto" />
         <span className="mt-1.5 block text-xs text-mute">Video Studio</span>
       </Link>
+      {orgs.length > 1 && <div className="mb-4"><select className="field text-sm font-semibold" value={actor.orgId} onChange={(e) => switchOrg(e.target.value)} aria-label={t('nav.workspace')} data-testid="workspace">{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>}
       {MAIN.map((n) => <Link key={n.href} href={n.href} aria-current={on(n.href) ? 'page' : undefined} className={item(on(n.href))}>{d.nav[n.key]}</Link>)}
       <details className="mt-3" open={inMore || undefined}>
         <summary className="cursor-pointer rounded-xl px-3 py-2 text-xs text-mute hover:text-ink">{d.nav.more}</summary>
@@ -59,11 +64,7 @@ export function Shell({ actor, children }: { actor: ShellActor; children: ReactN
         </div>
       </details>
       <div className="mt-auto space-y-3 border-t border-line pt-3">
-        {orgs.length > 1 ? (
-          <select className="field text-xs" value={actor.orgId} onChange={(e) => switchOrg(e.target.value)} aria-label={t('nav.workspace')}>
-            {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
-        ) : <div className="truncate px-1 text-xs text-mute">{actor.orgName}</div>}
+        {orgs.length < 2 && <div className="truncate px-1 text-xs text-mute">{actor.orgName}</div>}
         <ThemeButton />
         <LanguageSwitcher />
         <div className="flex items-center justify-between gap-2 px-1">
@@ -87,7 +88,8 @@ export function Shell({ actor, children }: { actor: ShellActor; children: ReactN
           <button className="btn btn-ghost btn-sm btn-icon h-10 w-10" onClick={() => setOpen(true)} aria-label="Menu">☰</button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <Link href="/shorts"><img src="/brand/logo-lockup.png" alt="RevenueMind Video Studio" className="h-7 w-auto" /></Link>
-          <span className="ms-auto"><ThemeButton compact /></span>
+          {orgs.length > 1 && <Link href="/clients" className="ms-auto min-w-0 truncate rounded-full border border-line-2 px-3 py-1.5 text-sm font-semibold" dir="auto">{actor.orgName}</Link>}
+          <span className={orgs.length > 1 ? undefined : 'ms-auto'}><ThemeButton compact /></span>
         </header>
         <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-24 pt-6 md:px-8 md:pt-8 lg:pb-8">{children}</main>
         <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">

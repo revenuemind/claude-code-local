@@ -5,14 +5,15 @@
  * credits, publishes nothing. One video at a time, so the owner's own work always has room.
  */
 import fs from 'node:fs';
-import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DB } from '../db/client';
-import { appSettings, memberships, organizations, rmShorts, users } from '../db/schema';
+import { appSettings, rmShorts } from '../db/schema';
 import { fromRoot } from '../root';
 import { assertCan, badRequest, type Actor } from '../services/context';
 import { addDays, dayOf, moment, timeOf, weekday } from './calendar';
 import { askClaude, ClaudeError, extractJson } from './claude';
+import { ownerActors } from './clients';
 import { isLocal } from './local';
 import { getPublishSettings } from './publish-settings';
 import { cancelShort, createShort, getShort, patchShort, retryShort, type ShortRow } from './service';
@@ -192,15 +193,13 @@ export async function dailyView(db: DB, actor: Actor, now = Date.now()) {
 
 // ───────────────────────── The clock ─────────────────────────
 
-/** The owner of the copy that runs on this computer. Null until the studio was opened once. */
-async function localOwner(db: DB): Promise<Actor | null> {
-  const [u] = await db.select().from(users).orderBy(asc(users.createdAt)).limit(1); if (!u) return null;
-  const [m] = await db.select({ role: memberships.role, id: organizations.id, name: organizations.name }).from(memberships).innerJoin(organizations, eq(organizations.id, memberships.orgId)).where(eq(memberships.userId, u.id)).limit(1); if (!m) return null;
-  return { userId: u.id, email: u.email, name: u.name, orgId: m.id, orgName: m.name, role: m.role as Actor['role'], isPlatformAdmin: false, uiLocale: 'he' };
-}
 const g = globalThis as unknown as { __rmDaily?: NodeJS.Timeout };
+/** One workspace after another, the owner's own first: while one of them prepares its videos the next waits, so that there is one video at a time. */
+export async function dailyAll(db: DB, o: Tools = {}) {
+  for (const a of await ownerActors(db)) { const s = await dailyStep(db, a, o); if (s?.step === 'choose' || s?.step === 'make') return; }
+}
 export function startDaily(db: DB, every = 15_000) {
   if (!isLocal() || g.__rmDaily) return;
-  const loop = async () => { try { const a = await localOwner(db); if (a) await dailyStep(db, a); } catch (e) { console.error('[daily]', (e as Error).message); } g.__rmDaily = setTimeout(loop, every); };
+  const loop = async () => { try { await dailyAll(db); } catch (e) { console.error('[daily]', (e as Error).message); } g.__rmDaily = setTimeout(loop, every); };
   g.__rmDaily = setTimeout(loop, 5_000);
 }

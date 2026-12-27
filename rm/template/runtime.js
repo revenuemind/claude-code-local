@@ -2,6 +2,7 @@
 (function () {
   const root = document.getElementById('root');
   const DURATION = Number(root.dataset.duration);
+  const ORB = window.__RM_ORB || { rgb: '99,102,241', h: 238, s: 82 };
   const $$ = (q, el) => Array.from((el || document).querySelectorAll(q));
   const num = (s) => s.split(',').map(Number);
 
@@ -88,13 +89,13 @@
         const lv = LEVEL.length ? level(t) : 0.35 + 0.25 * Math.sin(t * 2.6);
         let hit = 0; for (const b of beats) if (t >= b && t < b + 0.7) hit = Math.max(hit, 1 - (t - b) / 0.7);
         const R = 222 + lv * 34 + hit * 38; const ay = t * 0.55; const ax = 0.35 + Math.sin(t * 0.4) * 0.15;
-        const g = c.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 395); g.addColorStop(0, 'rgba(99,102,241,' + (0.28 + lv * 0.2).toFixed(3) + ')'); g.addColorStop(1, 'rgba(99,102,241,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+        const g = c.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 395); g.addColorStop(0, 'rgba(' + ORB.rgb + ',' + (0.28 + lv * 0.2).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + ORB.rgb + ',0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
         for (let i = 0; i < N; i++) {
           const p = pts[i]; const k = 1 + 0.16 * lv * Math.sin(p[1] * 6 + t * 4 + p[0] * 3) + hit * 0.22 * ((i * 7919) % 100) / 100;
           const x1 = p[0] * Math.cos(ay) - p[2] * Math.sin(ay); const z1 = p[0] * Math.sin(ay) + p[2] * Math.cos(ay);
           const y1 = p[1] * Math.cos(ax) - z1 * Math.sin(ax); const z2 = p[1] * Math.sin(ax) + z1 * Math.cos(ax);
           const s = 1.25 / (1.9 - z2 * 0.6); const a = 0.25 + 0.75 * (z2 + 1) / 2;
-          c.fillStyle = 'hsla(' + (238 + p[1] * 26 + (z2 > 0 ? 0 : 14)) + ',82%,' + (62 - z2 * 8) + '%,' + a.toFixed(3) + ')';
+          c.fillStyle = 'hsla(' + (ORB.h + p[1] * 26 + (z2 > 0 ? 0 : 14)) + ',' + ORB.s + '%,' + (62 - z2 * 8) + '%,' + a.toFixed(3) + ')';
           c.beginPath(); c.arc(W / 2 + x1 * R * k * s, H / 2 + y1 * R * k * s, (2.2 + (z2 + 1) * 2.1) * s, 0, 6.2832); c.fill();
         }
       });

@@ -1,5 +1,5 @@
 /** Accounts, organizations and sessions. */
-import { and, count, eq, gt } from 'drizzle-orm';
+import { and, asc, count, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DB } from '../db/client';
 import { users, organizations, memberships, sessions, workspaces, subscriptions } from '../db/schema';
@@ -67,7 +67,7 @@ export async function login(db: DB, input: z.infer<typeof loginSchema>, meta: { 
   const ok = user ? await verifyPassword(data.password, user.passwordHash) : await verifyPassword(data.password, 'scrypt$AAAAAAAAAAAAAAAAAAAAAA==$AAAA');
   if (!user || !ok) throw new AppError(401, 'invalid_credentials', 'Invalid email or password');
   if (user.disabled) throw forbidden('This account is disabled');
-  const [m] = await db.select().from(memberships).where(eq(memberships.userId, user.id)).limit(1);
+  const [m] = await db.select().from(memberships).where(eq(memberships.userId, user.id)).orderBy(asc(memberships.createdAt)).limit(1);
   const token = await createSession(db, user.id, m?.orgId ?? null, meta);
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
   await audit(db, { orgId: m?.orgId ?? null as unknown as string, userId: user.id, ip: meta.ip }, 'user.login', { type: 'user', id: user.id });
@@ -91,7 +91,7 @@ export async function resolveSession(db: DB, token: string | undefined | null): 
   let orgId = row.s.activeOrgId;
   let m = orgId ? (await db.select().from(memberships).where(and(eq(memberships.orgId, orgId), eq(memberships.userId, row.u.id))).limit(1))[0] : undefined;
   if (!m) {
-    m = (await db.select().from(memberships).where(eq(memberships.userId, row.u.id)).limit(1))[0];
+    m = (await db.select().from(memberships).where(eq(memberships.userId, row.u.id)).orderBy(asc(memberships.createdAt)).limit(1))[0];
     orgId = m?.orgId ?? null;
   }
   if (!m || !orgId) return null;
@@ -114,7 +114,7 @@ export async function switchOrg(db: DB, actor: Actor, orgId: string) {
 
 export async function listMyOrgs(db: DB, userId: string) {
   return db.select({ id: organizations.id, name: organizations.name, slug: organizations.slug, role: memberships.role })
-    .from(memberships).innerJoin(organizations, eq(organizations.id, memberships.orgId)).where(eq(memberships.userId, userId));
+    .from(memberships).innerJoin(organizations, eq(organizations.id, memberships.orgId)).where(eq(memberships.userId, userId)).orderBy(asc(memberships.createdAt));
 }
 
 export async function updateProfile(db: DB, actor: Actor, patch: { name?: string; uiLocale?: string }) {

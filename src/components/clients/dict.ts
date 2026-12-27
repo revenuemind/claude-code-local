@@ -1,0 +1,17 @@
+/** Texts of the clients screen. */
+import type { Locale } from '@/lib/i18n/config';
+
+const he = {
+  title: 'לקוחות', sub: 'לכל לקוח מקום משלו: מיתוג, סרטונים, יומן, חשבונות וצפיות. שום דבר לא עובר בין לקוחות.', add: 'לקוח חדש', none: 'עוד אין לקוחות. מוסיפים שם, לוגו וצבעים, והסרטונים הבאים יוצאים במיתוג שלו.',
+  mine: 'העסק שלך', open: 'לעבור ללקוח', here: 'עובדים עליו עכשיו', edit: 'לערוך', waiting: '{n} מחכים לאישור', approved: '{n} מאושרים', scheduled: '{n} ביומן', working: '{n} בהכנה', nothing: 'עוד אין סרטונים', nets: 'חשבונות מחוברים', noNets: 'אין חשבון מחובר', connect: 'לחבר חשבונות', daily: 'סרטונים יומיים', on: 'דולק', off: 'כבוי', live: 'פרסום', archived: 'בארכיון', archive: 'להעביר לארכיון', restore: 'להחזיר מהארכיון', archiveHelp: 'שום דבר לא נמחק. הסרטונים היומיים והפרסום שלו נעצרים.',
+  form: { new: 'לקוח חדש', edit: 'פרטי הלקוח', name: 'שם העסק', logo: 'לוגו', logoHelp: 'PNG עם רקע שקוף נראה הכי טוב. בלי לוגו, השם מופיע במקומו.', choose: 'לבחור קובץ', remove: 'להסיר', primary: 'צבע ראשי', accent: 'צבע שני', fromLogo: 'הצבעים נלקחו מהלוגו. אפשר לשנות.', reset: 'הצבעים הרגילים', about: 'על העסק', aboutHelp: 'מה מוכרים, למי, ומה אסור להגיד. הכותב קורא את זה לפני כל תסריט של הלקוח.', word: 'מילת התגובה', wordHelp: 'המילה שמבקשים מהצופים לכתוב. אפשר להשאיר ריק.', save: 'לשמור', create: 'ליצור לקוח', saved: 'נשמר', preview: 'ככה ייראה הסרטון', sample: 'כותרת של קטע', dailyNote: 'סרטונים יומיים ללקוח חדש כבויים. מדליקים אותם במסך "סרטונים יומיים" שלו.' },
+  err: { 'There is already a client with this name': 'כבר יש לקוח בשם הזה.', 'The logo has to be a picture': 'הלוגו צריך להיות תמונה.' } as Record<string, string>,
+};
+export type ClientsDict = typeof he;
+const en: ClientsDict = {
+  title: 'Clients', sub: 'Every client has a place of their own: look, videos, calendar, accounts and views. Nothing passes between clients.', add: 'New client', none: 'No clients yet. Add a name, a logo and colors, and the next videos come out in their look.',
+  mine: 'Your business', open: 'Switch to client', here: 'Open now', edit: 'Edit', waiting: '{n} waiting for a yes', approved: '{n} approved', scheduled: '{n} in the calendar', working: '{n} being made', nothing: 'No videos yet', nets: 'Connected accounts', noNets: 'No account connected', connect: 'Connect accounts', daily: 'Daily videos', on: 'On', off: 'Off', live: 'Posting', archived: 'Archived', archive: 'Archive', restore: 'Bring back', archiveHelp: 'Nothing is deleted. Their daily videos and posting stop.',
+  form: { new: 'New client', edit: 'Client details', name: 'Business name', logo: 'Logo', logoHelp: 'A PNG with a clear background looks best. Without a logo the name is shown.', choose: 'Choose a file', remove: 'Remove', primary: 'Main color', accent: 'Second color', fromLogo: 'The colors were taken from the logo. You can change them.', reset: 'Regular colors', about: 'About the business', aboutHelp: 'What they sell, to whom, and what must not be said. The writer reads it before every script for this client.', word: 'Comment word', wordHelp: 'The word viewers are asked to write. Can stay empty.', save: 'Save', create: 'Create client', saved: 'Saved', preview: 'How the video will look', sample: 'A scene title', dailyNote: 'Daily videos are off for a new client. Turn them on in the client\'s "Daily videos" screen.' },
+  err: {},
+};
+export const clientsDict = (l: Locale): ClientsDict => (l === 'he' ? he : en);

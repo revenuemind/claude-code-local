@@ -34,6 +34,6 @@ export async function enterLocal(db: DB, key: unknown, meta: { ip?: string | nul
   if (typeof key !== 'string' || !crypto.timingSafeEqual(digest(key.trim()), digest(accessKey()))) throw new AppError(401, 'wrong_key', 'This key is not right');
   let [owner] = await db.select().from(users).orderBy(asc(users.createdAt)).limit(1);
   if (!owner) ({ user: owner } = await register(db, { name: 'Studio', email: 'owner@studio.local', password: crypto.randomBytes(32).toString('base64url'), orgName: 'RevenueMind', uiLocale: 'he' }, meta.ip));
-  const [m] = await db.select().from(memberships).where(eq(memberships.userId, owner.id)).limit(1);
+  const [m] = await db.select().from(memberships).where(eq(memberships.userId, owner.id)).orderBy(asc(memberships.createdAt)).limit(1);
   return createSession(db, owner.id, m?.orgId ?? null, meta);
 }
