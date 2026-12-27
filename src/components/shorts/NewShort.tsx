@@ -9,11 +9,11 @@ import { Busy, Recorder, UploadButton, useRm, useRun, type Short } from './lib';
 type Kind = 'topic' | 'script' | 'recording';
 const LENGTHS = [20, 30, 40, 55, 75, 90];
 
-export function NewShort({ kind: k0, text: t0, brands, settings, hasClaude }: { kind: Kind; text: string; brands: Array<{ id: string; name: string }>; settings: RmSettings; hasClaude: boolean }) {
+export function NewShort({ kind: k0, text: t0, brands, settings, hasClaude, hasVoice }: { kind: Kind; text: string; brands: Array<{ id: string; name: string }>; settings: RmSettings; hasClaude: boolean; hasVoice: boolean }) {
   const { d } = useRm(); const router = useRouter(); const { busy, run } = useRun();
   const [kind, setKind] = useState<Kind>(k0); const [text, setText] = useState(t0);
   const [language, setLanguage] = useState('he'); const [seconds, setSeconds] = useState(40);
-  const [voiceMode, setVoiceMode] = useState('recording'); const [music, setMusic] = useState('inspiring'); const [brandId, setBrandId] = useState('');
+  const [voiceMode, setVoiceMode] = useState(hasVoice ? 'auto' : 'recording'); const [music, setMusic] = useState('inspiring'); const [brandId, setBrandId] = useState('');
   const [voice, setVoice] = useState<{ id: string; name: string } | null>(null);
   const [presenter, setPresenter] = useState<{ id: string; name: string } | null>(settings.defaultPresenterAssetId ? { id: settings.defaultPresenterAssetId, name: d.make.presenter } : null);
   const [images, setImages] = useState<Array<{ id: string; name: string }>>([]);
@@ -47,9 +47,10 @@ export function NewShort({ kind: k0, text: t0, brands, settings, hasClaude }: { 
           <legend className="label">{d.make.voice}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {['recording', 'auto', 'none', 'elevenlabs'].map((v) => (
-              <label key={v} className={cx('card cursor-pointer p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-2', voiceMode === v ? 'border-accent bg-panel-2' : 'text-ink-2')}>
-                <input type="radio" name="voice" className="sr-only" checked={voiceMode === v} onChange={() => setVoiceMode(v)} />
-                <span className="font-semibold text-ink">{d.make.voices[v]}</span><span className="mt-1 block text-xs text-mute">{d.make.voiceHelp[v]}</span>
+              <label key={v} className={cx('card flex cursor-pointer items-start gap-3 p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-2', voiceMode === v ? 'border-accent bg-accent/15 ring-1 ring-accent' : 'text-ink-2 hover:border-line-2')}>
+                <input type="radio" name="voice" value={v} className="sr-only" checked={voiceMode === v} onChange={() => setVoiceMode(v)} />
+                <span aria-hidden className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border', voiceMode === v ? 'border-accent bg-accent text-accent-ink' : 'border-mute')}>{voiceMode === v && <svg data-chosen viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3.4 8.4l3 3 6.2-6.6" /></svg>}</span>
+                <span className="min-w-0"><span className="font-semibold text-ink">{d.make.voices[v]}</span><span className={cx('mt-1 block text-xs', voiceMode === v ? 'text-ink-2' : 'text-mute')}>{d.make.voiceHelp[v]}</span></span>
               </label>
             ))}
           </div>
