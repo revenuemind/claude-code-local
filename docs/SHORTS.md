@@ -16,9 +16,10 @@ Nothing is published. The approval only copies files.
 
 | Part | Where | Notes |
 |---|---|---|
-| Script format | `src/lib/rm/types.ts` | One JSON document, 15 kinds of graphics. Long text is cut to what the layout holds |
+| Script format | `src/lib/rm/types.ts` | One JSON document, 19 kinds of graphics. Long text is cut to what the layout holds |
 | Writer | `src/lib/rm/writer.ts`, `claude.ts` | Runs `claude -p` with web search and page reading only: no files, no shell. `ANTHROPIC_API_KEY` is removed so your plan pays and not an API key. A pasted script can also be split without Claude |
-| Templates | `rm/template/`, `scenes.ts`, `template.ts` | `tech-story` (graphics, captions, sphere) and `tech-story-avatar` (presenter in the lower part, captions on the seam) |
+| Templates | `rm/template/`, `scenes.ts`, `template.ts` | Classic style: `tech-story` (graphics, captions, sphere) and `tech-story-avatar` (presenter in the lower part, captions on the seam). 3D style: `depth-story` and `depth-avatar`, the same scenes with `depth.js` and `depth.css` on top |
+| Gifts | `gifts.ts` | The next gift in turn goes to the writer, and the last scene then shows the gift exactly as the owner wrote it |
 | Timing | `rm/python/transcribe.py`, `align.ts` | faster-whisper with a Hebrew model. Without it, timing follows the pauses in the voice |
 | Rendering | `render.ts` | HyperFrames CLI from `node_modules`, one video at a time |
 | Checks | `qa.ts` | Size, length, sound level, black frames, cut or covered text, caption pace, match between recording and script, sources |

@@ -15,6 +15,8 @@ export interface WriteInput {
   brief: string;
   /** What viewers are asked to comment; empty lets the writer choose the call to action. */
   codeWord?: string;
+  /** What viewers get for writing a word in the comments. It takes the place of the code word. */
+  gift?: { title: string; word: string; items: string[]; line: string } | null;
   images: Array<{ id: string; name: string }>;
 }
 
@@ -35,6 +37,10 @@ const VISUALS = `Each scene has one "visual". Choose the type that SHOWS what th
 - {"type":"quote","text":"max 70 chars","highlight":"word"}  (one strong line)
 - {"type":"choice","question":"max 36 chars","a":"max 14 chars","b":"max 14 chars","hint":"max 40 chars"}  (last scene, asks for comments)
 - {"type":"cta","line":"max 40 chars","word":"code word, max 14 chars","button":"max 26 chars","icon":"message-circle"}  (last scene, asks for a code word)
+- {"type":"swarm","mode":"gather|escape|lose","icon":"...","count":30,"prefix":"","suffix":"","label":"max 40 chars","tone":"...","cue":"word"}  (many things at once: gather = they flow into one place, escape = they break out, lose = part of them falls away; only with a number that is said or known)
+- {"type":"stream","from":{"icon":"...","label":"max 16 chars"},"to":{"icon":"...","label":"max 16 chars"},"count":700,"label":"optional, max 40 chars","tone":"...","block":"optional verdict when it is stopped, max 12 chars","cue":"word"}  (something sent from one side to the other; "block" replaces count and label)
+- {"type":"feed","title":"max 28 chars","icon":"...","items":[{"text":"max 38 chars","tone":"...","cue":"word"}],"total":70000,"label":"optional, max 36 chars"}  (2-5 messages, files or alerts that keep coming; "total" is optional)
+- {"type":"gift","title":"max 40 chars","word":"max 14 chars","items":["up to 3 lines of max 32 chars"],"line":"max 44 chars","icon":"..."}  (last scene, only when a GIFT is given below)
 - {"type":"media","assetId":"...","caption":"optional"}  (only for the images listed below)
 "tone" everywhere is one of neutral, accent, good, bad, warn.
 "cue" is a word or two copied exactly from THAT scene's narration; the element appears when it is spoken. Leave it out if no word fits.
@@ -58,7 +64,7 @@ ${task}
 
 LENGTH: ${i.kind === 'recording' ? 'as recorded' : i.kind === 'script' ? 'as written' : `about ${words} words of narration in total (${i.seconds} seconds)`}, ${i.seconds <= 35 ? '5-7' : i.seconds <= 60 ? '6-9' : '8-10'} scenes of one or two sentences each.
 LANGUAGE: ${lang}
-STRUCTURE: the first scene is the hook: a surprising fact, a familiar pain or a question, understood in two seconds and with no greeting. One idea per scene, each scene making the viewer want the next. The last scene is one clear call to action${i.codeWord ? `: write the word "${i.codeWord}" in the comments` : ''}.
+STRUCTURE: the first scene is the hook: a surprising fact, a familiar pain or a question, understood in two seconds and with no greeting. One idea per scene, each scene making the viewer want the next. The last scene is one clear call to action${i.gift ? `: the viewers get a gift, "${i.gift.title}"${i.gift.items.length ? ` (${i.gift.items.join(', ')})` : ''}, for writing the word "${i.gift.word}" in the comments. Say in the narration what the gift is, and then ask for that exact word, once. Use the "gift" visual with this title, word and lines. Promise nothing about the gift beyond this. Every post text also says which word to write and what it brings` : i.codeWord ? `: write the word "${i.codeWord}" in the comments` : ''}.
 HEADINGS name the scene's point and add to the narration instead of repeating it. "metric" is optional, a small live number under the card.
 POST TEXTS: write every network's text for that network, not one text cut to different lengths. The same facts, never a new one.
 STYLE: concrete, honest, no hype words, no exaggerated promises, no emoji.

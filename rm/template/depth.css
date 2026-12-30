@@ -1,0 +1,31 @@
+/* The style with depth. Same places on the screen as the classic one; the card becomes a window into a space, and things move in three dimensions. */
+.blob { position: absolute; border-radius: 50%; width: 900px; height: 900px; left: 90px; top: 0; }
+.blob.a { background: radial-gradient(circle, rgba(139, 92, 246, .3), rgba(139, 92, 246, 0) 66%); } .blob.b { background: radial-gradient(circle, rgba(34, 211, 238, .26), rgba(34, 211, 238, 0) 66%); }
+.depth #cardglow { left: 44px; top: 359px; width: 992px; height: 632px; border-radius: 38px; overflow: hidden; box-shadow: 0 34px 80px rgba(76, 29, 149, .42), 0 0 90px rgba(168, 85, 247, .32); }
+#rim { position: absolute; left: 50%; top: 50%; width: 1300px; height: 1300px; margin: -650px 0 0 -650px; background: conic-gradient(#6366f1, #a855f7, #22d3ee, #6366f1, #c7d2fe, #6366f1, #a855f7, #22d3ee, #6366f1); }
+.depth #card { left: 50px; top: 365px; width: 980px; height: 620px; border-radius: 33px; background: #080919; }
+#world { position: absolute; left: 0; top: 0; width: 980px; height: 620px; }
+#flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(255, 255, 255, .85), rgba(199, 210, 254, .3) 60%, transparent); }
+#fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1006px; z-index: 6; }
+#wave { position: absolute; left: 0; top: 984px; width: 1080px; height: 26px; z-index: 7; }
+.depth .scene { overflow: visible; perspective: 1500px; perspective-origin: 50% 46%; border-radius: 0; }
+.rig { position: absolute; inset: 0; }
+.rig, .depth .scene-in, .depth .cards, .depth .list, .depth .flow, .depth .slot, .depth .node, .depth .compare, .depth .chat, .depth .burst, .depth .orbit, .depth .big, .depth .stampw, .depth .choice, .depth .btns, .depth .cta, .depth .call, .depth .ring, .depth .quote, .depth .quote p, .depth .swarm, .depth .stream, .depth .feed, .depth .giftw, .depth .gtop, .depth .gside, .depth .book { transform-style: preserve-3d; }
+.depth .heading { perspective: 900px; } .depth .pill { max-width: 900px; box-shadow: 0 14px 34px rgba(76, 29, 149, .42), inset 0 2px 0 rgba(255, 255, 255, .22); }
+.depth .tile, .depth .cards .card, .depth .btn, .depth .frow, .depth .row, .depth .book .cover, .depth .window, .depth .word, .depth .compare .col { position: relative; overflow: hidden; }
+.depth .corner.tile, .depth .core, .depth .book .cover, .depth .swarm > .core { position: absolute; }
+.sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 46%; pointer-events: none; opacity: 0; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); }
+.depth .tile .sheen, .depth .word .sheen { background: linear-gradient(100deg, rgba(129, 140, 248, 0), rgba(129, 140, 248, .5), rgba(129, 140, 248, 0)); }
+.depth .tile { box-shadow: 0 26px 46px rgba(0, 0, 0, .5), 0 0 44px rgba(129, 140, 248, .5), 0 9px 0 #aab4ee; background: linear-gradient(160deg, #ffffff, #e0e7ff); }
+.depth .cards .card { background: linear-gradient(160deg, rgba(70, 72, 150, .95), rgba(27, 27, 70, .95)); box-shadow: 0 30px 50px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .2); }
+.depth .row { background: linear-gradient(100deg, rgba(49, 51, 120, .95), rgba(27, 27, 70, .95)); box-shadow: 0 16px 30px rgba(0, 0, 0, .36), inset 0 2px 0 rgba(255, 255, 255, .14); }
+.depth .window { background: rgba(6, 7, 22, .93); box-shadow: 0 40px 70px rgba(0, 0, 0, .55), 0 0 60px rgba(99, 102, 241, .35), inset 0 2px 0 rgba(255, 255, 255, .14); }
+.depth .compare .before { background: linear-gradient(160deg, rgba(116, 30, 62, .92), rgba(40, 14, 38, .94)); } .depth .compare .after { background: linear-gradient(160deg, rgba(15, 100, 82, .94), rgba(9, 40, 48, .95)); } .depth .compare .col { box-shadow: 0 30px 50px rgba(0, 0, 0, .45); }
+.depth .msg { box-shadow: 0 16px 32px rgba(0, 0, 0, .42); } .depth .stamp { background: rgba(6, 7, 22, .72); text-shadow: 0 0 34px currentColor; }
+.depth .line span { position: relative; } .depth .flow:not(.n4) .slot { width: 232px; } .depth .flow:not(.n4) .node { width: 232px; } .depth .flow:not(.n4) .node .tile { width: 180px; height: 180px; font-size: 102px; border-radius: 44px; } .depth .flow:not(.n4) .ghost { width: 180px; height: 180px; margin-left: -90px; border-radius: 44px; } .depth .flow:not(.n4) .wire { height: 180px; min-width: 50px; } .depth .flow:not(.n4) .node span { font-size: 41px; }
+.depth .btn { box-shadow: 0 10px 0 rgba(0, 0, 0, .34), 0 30px 46px rgba(0, 0, 0, .42), inset 0 3px 0 rgba(255, 255, 255, .3); } .hand { position: absolute; left: 0; top: 0; width: 96px; height: 96px; opacity: 0; color: #0f172a; filter: drop-shadow(0 12px 12px rgba(0, 0, 0, .5)); }
+.caret { position: absolute; top: 7px; left: 0; width: 16px; height: 34px; background: #a5b4fc; box-shadow: 0 0 18px #818cf8; opacity: 0; }
+.reels { display: inline-flex; direction: ltr; align-items: flex-start; height: 1.06em; } .reel { display: inline-block; height: 1.06em; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); } .strip { display: block; } .strip span { display: block !important; height: 1.06em; line-height: 1.06em; min-width: 0 !important; }
+.depth .cards, .depth .list, .depth .feed { position: relative; } .gh { position: absolute; border-radius: 24px; border: 3px dashed rgba(165, 180, 252, .32); background: rgba(99, 102, 241, .07); }
+.depth .cap { perspective: 900px; } .depth .cap > div { position: relative; color: #0f172a; box-shadow: 0 16px 38px rgba(30, 27, 75, .34), 0 0 0 3px rgba(99, 102, 241, .16); } .depth .cap .w { position: relative; display: inline-block; color: #767ca3; padding: 0 5px; margin: 0 -1px; } .hb { position: absolute; left: 0; top: 13px; height: 74px; border-radius: 22px; background: linear-gradient(120deg, #4f46e5, #7c3aed); box-shadow: 0 8px 20px rgba(79, 70, 229, .42); }
+.depth .stream .node.b.good .tile { color: #059669; }

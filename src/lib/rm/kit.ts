@@ -9,7 +9,7 @@ import { FFMPEG, run } from '../media/ffmpeg';
 import { hyperframes } from './render';
 import { esc, rich, sceneHtml } from './scenes';
 import { prepareFolder, RM_DIR } from './template';
-import type { Scene, Script, Timing, VisualType } from './types';
+import { styleOf, type Scene, type Script, type TemplateId, type Timing, type VisualType } from './types';
 
 export const SLIDE = { width: 1080, height: 1350 } as const;
 const SECONDS = 4; // every slide is a still from its own four seconds, taken when everything is in place
@@ -91,7 +91,7 @@ export function picturesPdf(jpegs: Buffer[], w: number = SLIDE.width, h: number 
 
 // ───────────────────────── The second opening ─────────────────────────
 
-const PULL: Record<VisualType, number> = { counter: 6, stamp: 5.5, chart: 5, compare: 4.5, quote: 4, chat: 3.5, call: 3.5, media: 3, checklist: 2.5, cards: 2.5, flow: 2, terminal: 2, burst: 1, choice: 0, cta: 0 };
+const PULL: Record<VisualType, number> = { counter: 6, stamp: 5.5, chart: 5, compare: 4.5, quote: 4, chat: 3.5, call: 3.5, media: 3, checklist: 2.5, cards: 2.5, flow: 2, terminal: 2, burst: 1, choice: 0, cta: 0, swarm: 5, stream: 4.5, feed: 3.5, gift: 0 };
 export interface Cut { scene: number; from: number; to: number } // ms
 const LONGEST = 4_600; const SHORTEST = 1_500;
 
@@ -116,14 +116,19 @@ export function pickOpening(script: Script, timing: Timing): Cut | null {
   return best;
 }
 
-/** The same video with that moment in front of it. Nothing is made anew, so it fits any voice. */
-export async function makeOpening(video: string, cut: Cut, out: string, signal?: AbortSignal, look?: Look | null) {
-  const a = (cut.from / 1000).toFixed(3); const b = (cut.to / 1000).toFixed(3); const d = (cut.to - cut.from) / 1000;
+/**
+ * The same video with that moment in front of it. Nothing is made anew, so it fits any voice. In the 3D style the scene
+ * before it is still leaving during the first third of a second: the picture (not the sound) starts after that and
+ * catches up within a second, so the very first frame is clean. The presenter's half always stays with the sound.
+ */
+const LEAVING = 0.36;
+export async function makeOpening(video: string, cut: Cut, out: string, signal?: AbortSignal, look?: Look | null, template: TemplateId = 'tech-story') {
+  const a = (cut.from / 1000).toFixed(3); const clean = styleOf(template) === 'depth' ? LEAVING : 0; const face = template === 'depth-avatar'; const b = (cut.to / 1000).toFixed(3); const d = (cut.to - cut.from) / 1000;
   const whoosh = path.join(RM_DIR, 'assets', 'sfx', 'whoosh.wav');
   await run(FFMPEG, ['-y', '-v', 'error', '-i', video, '-i', whoosh, '-filter_complex', [
-    '[0:v]split=2[v1][v2]', '[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[a1][a2]',
+    `[0:v]split=${face ? 3 : 2}[v1][v2]${face ? '[v3]' : ''}`, '[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[a1][a2]',
     // The progress line at the bottom belongs to the full video, so it is hidden in the moment in front.
-    `[v1]trim=${a}:${b},setpts=PTS-STARTPTS,drawbox=x=0:y=ih-10:w=iw:h=10:color=${paint('#dcd9fb', look).replace('#', '0x')}:t=fill,fps=30,format=yuv420p[t]`,
+    `[v1]trim=${(cut.from / 1000 + clean).toFixed(3)}:${b},setpts=PTS-STARTPTS,${clean ? `setpts='if(lt(T,${clean * 2}),PTS*1.5,PTS+${clean}/TB)',fps=30${face ? '[up]' : ','}` : ''}${face ? `;[v3]trim=${a}:${b},setpts=PTS-STARTPTS,fps=30,crop=iw:ih*852/1920:0:ih*1068/1920[low];[up][low]overlay=0:main_h*1068/1920,` : ''}drawbox=x=0:y=ih-10:w=iw:h=10:color=${paint('#dcd9fb', look).replace('#', '0x')}:t=fill,fps=30,format=yuv420p[t]`,
     `[a1]atrim=${a}:${b},asetpts=PTS-STARTPTS,afade=t=in:d=0.03,afade=t=out:st=${Math.max(0, d - 0.12).toFixed(3)}:d=0.12[ta]`,
     '[v2]fps=30,format=yuv420p[f]', '[t][ta][f][a2]concat=n=2:v=1:a=1[v][m]',
     `[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay=${Math.max(0, Math.round(d * 1000) - 140)}:all=1[w]`, '[m][w]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.94[a]',

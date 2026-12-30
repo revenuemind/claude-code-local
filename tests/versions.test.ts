@@ -73,7 +73,12 @@ describe('the second opening and the pictures', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'open-')); const a = path.join(dir, 'a.mp4'); const b = path.join(dir, 'b.mp4');
     await run(FFMPEG, ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=s=270x480:r=30:d=8', '-f', 'lavfi', '-i', 'sine=d=8', '-shortest', '-pix_fmt', 'yuv420p', a], { timeoutMs: 60_000 });
     await makeOpening(a, { scene: 1, from: 3000, to: 5000 }, b); const p = await probe(b);
-    expect(Math.abs((p.durationMs ?? 0) - 10_000)).toBeLessThan(200); expect(p.width).toBe(270); expect(p.hasAudio).toBe(true); fs.rmSync(dir, { recursive: true });
+    expect(Math.abs((p.durationMs ?? 0) - 10_000)).toBeLessThan(200); expect(p.width).toBe(270); expect(p.hasAudio).toBe(true);
+    // The 3D style: the same length, and the first picture is the one after the scene before has left. Half of this video is black, up to 3.3 s.
+    const c = path.join(dir, 'c.mp4'); const d = path.join(dir, 'd.mp4'); await run(FFMPEG, ['-y', '-v', 'error', '-i', a, '-vf', "drawbox=t=fill:color=black:enable='lt(t,3.3)'", '-c:a', 'copy', c], { timeoutMs: 60_000 });
+    await makeOpening(c, { scene: 1, from: 3000, to: 5000 }, d, undefined, null, 'depth-avatar'); expect(Math.abs(((await probe(d)).durationMs ?? 0) - 10_000)).toBeLessThan(200);
+    const png = path.join(dir, 'd.png'); await run(FFMPEG, ['-y', '-v', 'error', '-i', d, '-frames:v', '1', png], { timeoutMs: 60_000 }); const { default: sharp } = await import('sharp'); expect((await sharp(png).extract({ left: 0, top: 0, width: 270, height: 440 }).stats()).channels[0].mean).toBeGreaterThan(60);
+    fs.rmSync(dir, { recursive: true });
   }, 60_000);
   it('makes a file that opens as a PDF, one page for each picture', () => {
     const pdf = picturesPdf([Buffer.from([0xff, 0xd8, 0xff, 0xd9]), Buffer.from([0xff, 0xd8, 0xff, 0xd9])]).toString('latin1');

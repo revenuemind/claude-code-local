@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { cx, Field, Tabs } from '@/components/ui';
 import { apiFetch, assetUrl } from '@/lib/client/api';
 import type { RmSettings } from '@/lib/rm/settings';
+import { StylePicker } from './Gifts';
 import { Busy, Recorder, UploadButton, useRm, useRun, type Short } from './lib';
 
 type Kind = 'topic' | 'script' | 'recording';
@@ -16,10 +17,11 @@ export function NewShort({ kind: k0, text: t0, brands, settings, hasClaude, hasV
   const [voiceMode, setVoiceMode] = useState(hasVoice ? 'auto' : 'recording'); const [music, setMusic] = useState('inspiring'); const [brandId, setBrandId] = useState('');
   const [voice, setVoice] = useState<{ id: string; name: string } | null>(null);
   const [presenter, setPresenter] = useState<{ id: string; name: string } | null>(settings.defaultPresenterAssetId ? { id: settings.defaultPresenterAssetId, name: d.make.presenter } : null);
+  const [style, setStyle] = useState(settings.style); const [gift, setGift] = useState(settings.gifts.length ? 'auto' : 'none');
   const [images, setImages] = useState<Array<{ id: string; name: string }>>([]);
 
   const submit = async (writer: 'claude' | 'offline') => {
-    const r = await run(writer, () => apiFetch<{ short: Short }>('/api/shorts', { body: { kind, text: kind === 'recording' ? '' : text, language, seconds, writer, voiceMode, voiceAssetId: kind === 'recording' ? voice?.id : null, presenterAssetId: presenter?.id ?? null, imageAssetIds: images.map((i) => i.id), music, brandId: brandId || null } }));
+    const r = await run(writer, () => apiFetch<{ short: Short }>('/api/shorts', { body: { kind, text: kind === 'recording' ? '' : text, language, seconds, writer, voiceMode, voiceAssetId: kind === 'recording' ? voice?.id : null, presenterAssetId: presenter?.id ?? null, imageAssetIds: images.map((i) => i.id), music, brandId: brandId || null, style, ...(gift === 'auto' ? {} : { giftId: gift === 'none' ? null : gift }) } }));
     if (r) router.push(`/shorts/${r.short.id}`);
   };
   const ready = kind === 'recording' ? !!voice : text.trim().length >= 3;
@@ -56,6 +58,12 @@ export function NewShort({ kind: k0, text: t0, brands, settings, hasClaude, hasV
           </div>
         </fieldset>
       )}
+
+      <StylePicker value={style} onChange={setStyle} />
+
+      {!brandId && (settings.gifts.length > 0
+        ? <Field label={d.gifts.pick}><select className="field" value={gift} onChange={(e) => setGift(e.target.value)}>{settings.gifts.length > 1 && <option value="auto">{d.gifts.auto}</option>}{settings.gifts.map((g) => <option key={g.id} value={settings.gifts.length > 1 ? g.id : 'auto'}>{g.title} ({g.word})</option>)}<option value="none">{d.gifts.none}</option></select></Field>
+        : <div><span className="label">{d.gifts.pick}</span><p className="text-sm text-mute"><a className="text-cyan underline underline-offset-4" href="/shorts/settings#gifts">{d.gifts.empty}</a></p></div>)}
 
       <details className="card p-4" open={!!presenter || images.length > 0}>
         <summary className="cursor-pointer font-semibold">{d.make.more}</summary>

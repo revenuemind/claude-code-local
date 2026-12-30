@@ -1,7 +1,7 @@
 /** Caption chunks: 1–4 words, broken at punctuation and pauses, one highlighted word per chunk where the script asks for it. */
 import type { Scene, SceneTiming, Word } from './types';
 
-export interface Caption { start: number; end: number; words: Array<{ text: string; hl: boolean }> }
+export interface Caption { start: number; end: number; words: Array<{ text: string; hl: boolean; /** When it is spoken, ms. */ at: number }> }
 
 const MAX_CHARS = 26;
 const MAX_WORDS = 5;
@@ -37,7 +37,7 @@ export function buildCaptions(scenes: Scene[], timing: SceneTiming[]): Caption[]
   scenes.forEach((scene, i) => {
     const t = timing[i];
     const hl = scene.emphasis.flatMap((e) => e.split(/\s+/)).filter(Boolean);
-    const emit = (ws: typeof t.words) => out.push({ start: ws[0].start, end: ws[ws.length - 1].end, words: ws.map((w) => ({ text: w.text, hl: hl.some((h) => sameWord(w.text, h)) })) });
+    const emit = (ws: typeof t.words) => out.push({ start: ws[0].start, end: ws[ws.length - 1].end, words: ws.map((w) => ({ text: w.text, hl: hl.some((h) => sameWord(w.text, h)), at: w.start })) });
     let clause: typeof t.words = [];
     t.words.forEach((w, k) => {
       clause.push(w);

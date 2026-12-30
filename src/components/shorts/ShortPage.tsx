@@ -226,6 +226,7 @@ function Options({ s, busy, step }: { s: Short; busy: string | null; step: Step 
     <Panel>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         {s.inputKind !== 'recording' && <label><span className="label">{d.make.voice}</span><select className="field" disabled={!!busy} value={s.voiceMode} onChange={(e) => set({ voiceMode: e.target.value })}>{Object.entries(d.make.voices).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
+        <label><span className="label">{d.gifts.style}</span><select className="field" disabled={!!busy} value={s.template.startsWith('depth-') ? 'depth' : 'classic'} onChange={(e) => set({ style: e.target.value })}>{Object.entries(d.gifts.styles).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label><span className="label">{d.make.music}</span><select className="field" disabled={!!busy} value={s.music} onChange={(e) => set({ music: e.target.value })}>{Object.entries(d.make.moods).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <div><span className="label">{d.make.presenter}</span>{s.presenterAssetId ? <button className="btn btn-ghost btn-sm" disabled={!!busy} onClick={() => set({ presenterAssetId: null })}>{d.make.remove}</button> : <UploadButton accept="video/*" label={d.rec.upload} className="btn-sm" onDone={(a) => set({ presenterAssetId: a.id })} />}</div>
       </div>

@@ -30,6 +30,11 @@ export const visualSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('choice'), question: cut(36), a: cut(14), b: cut(14), hint: cut(40) }),
   z.object({ type: z.literal('cta'), line: cut(40), word: cut(14).optional(), button: cut(26), icon: icon.default('message-circle') }),
   z.object({ type: z.literal('media'), assetId: z.string().max(80), caption: cut(40).optional() }),
+  // Many small things that move together: into one place, out of a box, or partly lost on the way.
+  z.object({ type: z.literal('swarm'), mode: z.enum(['gather', 'escape', 'lose']).catch('gather'), icon, count: z.number(), prefix: cut(4).default(''), suffix: cut(8).default(''), label: cut(40), tone, cue }),
+  z.object({ type: z.literal('stream'), from: z.object({ icon, label: cut(16) }), to: z.object({ icon, label: cut(16) }), count: z.number().optional(), label: cut(40).optional(), tone, /** A verdict: what was sent is stopped at the target. */ block: cut(12).optional(), cue }),
+  z.object({ type: z.literal('feed'), title: cut(28), icon: icon.default('message-square'), items: few(z.object({ text: cut(38), tone, cue }), 2, 5), total: z.number().optional(), label: cut(36).optional() }),
+  z.object({ type: z.literal('gift'), title: cut(40), word: cut(14), items: z.array(cut(32)).default([]).transform((a) => a.slice(0, 3)), line: cut(44).default(''), icon: icon.default('gift') }),
 ]);
 export type Visual = z.infer<typeof visualSchema>;
 export type VisualType = Visual['type'];
@@ -83,8 +88,13 @@ export interface Timing {
   scenes: SceneTiming[];
 }
 
-export const TEMPLATES = ['tech-story', 'tech-story-avatar'] as const;
+export const TEMPLATES = ['tech-story', 'tech-story-avatar', 'depth-story', 'depth-avatar'] as const;
 export type TemplateId = (typeof TEMPLATES)[number];
+/** Two styles, each with and without a presenter in the lower half. */
+export const STYLES = ['classic', 'depth'] as const;
+export type StyleId = (typeof STYLES)[number];
+export const styleOf = (t: string): StyleId => (t.startsWith('depth-') ? 'depth' : 'classic');
+export const templateFor = (style: StyleId, presenter: boolean): TemplateId => (style === 'depth' ? (presenter ? 'depth-avatar' : 'depth-story') : presenter ? 'tech-story-avatar' : 'tech-story');
 export const VOICE_MODES = ['auto', 'recording', 'elevenlabs', 'none'] as const;
 export type VoiceMode = (typeof VOICE_MODES)[number];
 export const STATUSES = ['writing', 'script_review', 'needs_voice', 'needs_cost', 'building', 'review', 'approved', 'canceled', 'failed'] as const;

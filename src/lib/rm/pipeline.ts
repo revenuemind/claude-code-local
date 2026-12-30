@@ -11,7 +11,7 @@ import { qualityChecks } from './qa';
 import { checkProject, renderProject } from './render';
 import { composeProject } from './template';
 import { pythonPath, transcribe } from './transcribe';
-import type { QaCheck, Script, TemplateId, Timing, Word } from './types';
+import { styleOf, type QaCheck, type Script, type TemplateId, type Timing, type Word } from './types';
 
 export type Stage = 'voice' | 'timing' | 'compose' | 'check' | 'render' | 'master' | 'qa';
 
@@ -91,7 +91,7 @@ export async function buildShort(o: BuildInput): Promise<BuildResult> {
 
   await stage('master', 0.87);
   const video = path.join(o.work, 'final.mp4');
-  await master(raw, video, voice ? -14.5 : -16, o.signal);
+  await master(raw, video, voice ? -14.5 : -16, o.signal, styleOf(o.template) === 'depth');
   fs.rmSync(raw, { force: true });
   const thumb = path.join(o.work, 'thumb.jpg');
   const t0 = timing.scenes[0];

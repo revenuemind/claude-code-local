@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildCaptions, type Caption } from './captions';
 import { esc, rich, sceneHtml, type SfxCue } from './scenes';
-import type { Script, TemplateId, Timing } from './types';
+import { styleOf, type Script, type TemplateId, type Timing } from './types';
 import { fromRoot } from '../root';
 
 export const RM_DIR = fromRoot('rm');
@@ -40,6 +40,18 @@ function capHtml(c: Caption, i: number): string {
   return `<div class="cap clip" id="c${i}" data-start="${r(c.start / 1000)}" data-duration="${r((c.end - c.start) / 1000)}" data-track-index="4"><div class="fit" data-max="62" data-min="38">${inner}</div></div>`;
 }
 
+/** The same chunk with every word by itself, so that the one being spoken can be marked. Latin words that stand together keep their order. */
+function capWords(c: Caption, i: number): string {
+  const latin = (s: string) => /^[^\u0590-\u05FF]*[A-Za-z0-9][^\u0590-\u05FF]*$/.test(s); let out = ''; let open = false;
+  c.words.forEach((w, k) => {
+    const text = k === c.words.length - 1 ? w.text.replace(/[.,;:–—]+$/, '') : w.text; const l = latin(text); const joined = l && !!c.words[k + 1] && latin(c.words[k + 1].text);
+    if (k) out += ' '; if (joined && !open) { out += '<bdi dir="ltr">'; open = true; }
+    out += `<span class="w${w.hl ? ' hl' : ''}" data-t="${r(w.at / 1000)}">${rich(text)}</span>`;
+    if (open && !joined) { out += '</bdi>'; open = false; }
+  });
+  return `<div class="cap clip" id="c${i}" data-start="${r(c.start / 1000)}" data-duration="${r((c.end - c.start) / 1000)}" data-track-index="4"><div class="fit" data-max="62" data-min="38"><i class="hb"></i>${out}</div></div>`;
+}
+
 /** The folder of a project with what every page needs: the runtime, the fonts, the icons and the logo. */
 export function prepareFolder(dir: string, look?: Look | null) {
   const A = path.join(dir, 'assets');
@@ -66,10 +78,11 @@ export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: Sfx
 
   const D = o.timing.durationMs / 1000;
   const rtl = o.language === 'he';
-  const avatar = o.template === 'tech-story-avatar' && !!o.presenter;
+  const avatar = o.template.endsWith('-avatar') && !!o.presenter; const depth = styleOf(o.template) === 'depth';
+  if (depth) fs.copyFileSync(path.join(RM_DIR, 'template/depth.js'), path.join(A, 'depth.js'));
   const sfx: SfxCue[] = [];
   const scenes = o.script.scenes.map((s, i) => {
-    const h = sceneHtml(s, o.timing.scenes[i], { icons, rtl, media: (id) => images[id] ?? null, index: i, metric: !avatar });
+    const h = sceneHtml(s, o.timing.scenes[i], { icons, rtl, media: (id) => images[id] ?? null, index: i, metric: !avatar, depth, last: i === o.script.scenes.length - 1 });
     sfx.push(...h.sfx);
     return h.html;
   });
@@ -84,7 +97,7 @@ export function composeProject(o: ComposeInput): { captions: Caption[]; sfx: Sfx
   const marks = [0, 1, 2, 3].map((k) => starts[Math.min(starts.length - 1, Math.round((k * starts.length) / 4))]);
   const dots = `<div id="dots"><s></s>${[1, 2, 3].map((k) => `<b style="left:${14 + (k - 1) * 100.6}px;width:100.6px" data-t="${r(marks[k])}"></b>`).join('')}${marks.map((t, k) => `<i class="${k ? '' : 'on'}" style="left:${k * 100.6}px" data-t="${k ? r(t) : 0}" data-on="#6366f1"></i>`).join('')}</div>`;
 
-  const css = fs.readFileSync(path.join(RM_DIR, 'template/style.css'), 'utf8');
+  const css = fs.readFileSync(path.join(RM_DIR, 'template/style.css'), 'utf8') + (depth ? fs.readFileSync(path.join(RM_DIR, 'template/depth.css'), 'utf8') : '');
 
   const presenter = avatar ? (() => {
     const p = o.presenter!;
@@ -117,19 +130,19 @@ ${fonts}
 ${css}
 </style></head>
 <body>
-<div id="root" class="${avatar ? 't-avatar' : 't-story'}" dir="${rtl ? 'rtl' : 'ltr'}" data-dir="${rtl ? 'rtl' : 'ltr'}" data-composition-id="main" data-start="0" data-duration="${r(D)}" data-width="1080" data-height="1920" data-fps="30">
-<div id="bg"></div><div id="bgdots" data-layout-ignore></div>${orb}
+<div id="root" class="${avatar ? 't-avatar' : 't-story'}${depth ? ' depth' : ''}" dir="${rtl ? 'rtl' : 'ltr'}" data-dir="${rtl ? 'rtl' : 'ltr'}" data-composition-id="main" data-start="0" data-duration="${r(D)}" data-width="1080" data-height="1920" data-fps="30">
+<div id="bg">${depth ? '<div class="blob a" data-layout-ignore></div><div class="blob b" data-layout-ignore></div>' : ''}</div><div id="bgdots" data-layout-ignore></div>${orb}
 ${logo}<div class="corner-l"></div><div class="corner-r"></div>${dots}
 ${o.aiVoice ? `<div id="ai">${rtl ? 'קול AI' : 'AI voice'}</div>` : ''}<div id="cat"><i></i><span>${rich(o.script.category)}</span></div>
-<div id="cardglow"></div><div id="card"><div class="grid"></div><div id="scan" data-layout-ignore></div></div>
+${depth ? '<div id="cardglow"><div id="rim" data-layout-ignore></div></div><div id="card"><canvas id="world" width="980" height="620" data-layout-ignore></canvas><div id="flash" data-layout-ignore></div></div>' : '<div id="cardglow"></div><div id="card"><div class="grid"></div><div id="scan" data-layout-ignore></div></div>'}
 ${presenter}
 ${scenes.join('\n')}
-${captions.map(capHtml).join('\n')}
+${depth ? '<canvas id="fx" width="1080" height="1006" data-layout-ignore></canvas><canvas id="wave" width="1080" height="26" data-layout-ignore></canvas>\n' : ''}${captions.map(depth ? capWords : capHtml).join('\n')}
 <div id="bar"><div></div></div>
 ${audio.join('\n')}
 </div>
 <script>window.__RM_LEVEL=${JSON.stringify(level)};</script>
-<script src="assets/runtime.js"></script>
+${depth ? '<script src="assets/depth.js"></script>\n' : ''}<script src="assets/runtime.js"></script>
 </body></html>`;
   fs.writeFileSync(path.join(o.dir, 'index.html'), paintPage(html, o.look));
   return { captions, sfx: sfxClean };

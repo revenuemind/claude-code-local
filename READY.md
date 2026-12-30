@@ -1,6 +1,6 @@
 # READY: install Revenue Mind Video Studio on Windows
 
-Version 1.6. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
+Version 1.7. Tested on a clean copy on Linux. Version 1.1 was installed on a real Windows computer. That install found a package version that broke every recording. It is fixed here, and the check in step 4 now transcribes a short recording, so the same kind of fault cannot hide.
 
 Everything lives in one folder: `Desktop\Revenue Mind Video Studio`. The folder can be moved later. After a move, run step 3 again.
 
@@ -96,6 +96,12 @@ The computer has to be on and online at posting time. A video that is up to an h
 The first morning after this version is installed, at 05:00, the studio starts to prepare three videos and leaves them on the "Daily videos" page for the owner's yes. It is on by default, because the owner asked for it. The videos come with narration, so **until the voice below is installed the run waits for it and says so on the page**. It looks again every ten minutes. The owner can choose "no voice" there instead. One video at a time, on the owner's Claude plan, no credits, and nothing is published. If the computer was off at 05:00, it starts when the computer is on, until 21:00. It stops by itself when less than 1.5 GB is free, when Claude is signed out or at its limit, and when six videos already wait.
 
 To see it work with the real Claude right after installing: open `http://localhost:3090/daily` and press "Make them now". The page shows what it is doing. Approve, schedule and turn down nothing there: those presses are the owner's.
+
+## Styles and gifts
+
+Every video has a style. **Classic** is the look the studio always had, and it stays the default after an update. **3D** ("תלת ממד") is a second template: the screen above the presenter is a space with depth, a camera moves through it and between scenes, and every word is marked at the moment it is said. It works with an avatar and without one, and it costs nothing more. It takes about twice as long to build. The owner picks the default in Settings, and can change it for one video on its page.
+
+**Gifts** ("מתנות לצופים", in Settings): the owner writes what the gift is, the word viewers write in the comments, and up to three lines on what is inside. From then on every script that the studio writes ends with that gift, and with a few gifts they take turns, in the daily videos too. A script that the owner pasted ends with it only when it says the word. The list is empty after installing: **add nothing there while installing.** The studio shows the gift and does not send it. Sending is set up outside the studio, and until it works the owner should not publish a video that promises it.
 
 ## Versions for the networks
 

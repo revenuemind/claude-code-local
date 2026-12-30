@@ -18,10 +18,11 @@ import { storage } from '../storage';
 import { claudePath } from './claude';
 import { getSettings } from './settings';
 import { voiceReady } from './voice';
-import { narrationOf, scriptSchema, TEMPLATES, VOICE_MODES, type Quote, type Script, type ShortStatus } from './types';
+import { narrationOf, scriptSchema, STYLES, styleOf, templateFor, type TemplateId, VOICE_MODES, type Quote, type Script, type ShortStatus } from './types';
 import { offlineScript } from './writer';
 import { fromRoot } from '../root';
 import { getLook, orgName } from './clients';
+import { pickGift, withGift } from './gifts';
 import { kitOf } from './versions';
 
 export type ShortRow = typeof rmShorts.$inferSelect;
@@ -39,6 +40,10 @@ export const createSchema = z.object({
   imageAssetIds: z.array(z.string().max(80)).max(8).default([]),
   music: z.enum(MOODS).default('inspiring'),
   brandId: z.string().max(80).nullable().default(null),
+  /** Left out: the style of the workspace. */
+  style: z.enum(STYLES).optional(),
+  /** A gift's id, null for none, left out for the studio to choose. */
+  giftId: z.string().max(40).nullable().optional(),
 });
 
 /** What the dashboard needs to know about one short. */
@@ -83,15 +88,15 @@ export async function createShort(db: DB, actor: Actor, input: unknown, daily: o
   if (d.brandId) await getBrand(db, actor.orgId, d.brandId);
   if (d.writer === 'offline' && d.kind !== 'script') throw badRequest('Without Claude, paste a full script');
   const settings = await getSettings(db, actor.orgId);
-  const presenter = d.presenterAssetId;
+  const presenter = d.presenterAssetId; const gift = d.brandId ? null : await pickGift(db, actor.orgId, settings.gifts, d.giftId);
   const [row] = await db.insert(rmShorts).values({
     orgId: actor.orgId, createdBy: actor.userId, status: 'writing', title: (d.text || 'הקלטה').split('\n')[0].slice(0, 80), inputKind: d.kind, inputText: d.text, language: d.language, seconds: d.seconds, writer: d.writer,
-    template: presenter ? TEMPLATES[1] : TEMPLATES[0], voiceMode: d.kind === 'recording' ? 'recording' : d.voiceMode, voiceAssetId: d.voiceAssetId, presenterAssetId: presenter, presenterFaceY: settings.presenterFaceY, brandId: d.brandId, music: d.music, imageAssetIds: d.imageAssetIds, daily: daily as Record<string, unknown> | null,
+    template: templateFor(d.style ?? settings.style, !!presenter), gift: gift as unknown as Record<string, unknown> | null, voiceMode: d.kind === 'recording' ? 'recording' : d.voiceMode, voiceAssetId: d.voiceAssetId, presenterAssetId: presenter, presenterFaceY: settings.presenterFaceY, brandId: d.brandId, music: d.music, imageAssetIds: d.imageAssetIds, daily: daily as Record<string, unknown> | null,
   }).returning();
   await audit(db, actor, 'short.create', { type: 'short', id: row.id }, { kind: d.kind });
   if (d.writer === 'offline') {
     const images = await Promise.all(d.imageAssetIds.map(async (id) => ({ id, name: (await getAsset(db, actor.orgId, id)).name })));
-    const script = offlineScript(d.text, d.language, images);
+    const script = withGift(offlineScript(d.text, d.language, images), gift);
     if ((await getLook(db, actor.orgId)).client) script.post.hashtags = [`#${(await orgName(db, actor.orgId)).replace(/[^\p{L}\p{N}]+/gu, '')}`];
     return patchShort(db, row.id, { status: 'script_review', script, title: script.title });
   }
@@ -154,13 +159,14 @@ export async function advance(db: DB, actor: Actor, id: string): Promise<ShortRo
 
 export async function attach(db: DB, actor: Actor, id: string, input: unknown): Promise<ShortRow> {
   assertCan(actor, 'project.write');
-  const d = z.object({ voiceAssetId: z.string().max(80).nullable().optional(), presenterAssetId: z.string().max(80).nullable().optional(), presenterFaceY: z.number().int().min(100).max(1500).optional(), voiceMode: z.enum(VOICE_MODES).optional(), music: z.enum(MOODS).optional() }).parse(input);
+  const d = z.object({ voiceAssetId: z.string().max(80).nullable().optional(), presenterAssetId: z.string().max(80).nullable().optional(), presenterFaceY: z.number().int().min(100).max(1500).optional(), voiceMode: z.enum(VOICE_MODES).optional(), music: z.enum(MOODS).optional(), style: z.enum(STYLES).optional() }).parse(input);
   const s = await getShort(db, actor.orgId, id);
   if (busy(s)) throw badRequest('Wait until the current step ends');
   const patch: Partial<typeof rmShorts.$inferInsert> = {};
   if (d.voiceAssetId !== undefined) { if (d.voiceAssetId) await kindOf(db, actor.orgId, d.voiceAssetId, ['audio', 'video'], 'voice'); Object.assign(patch, { voiceAssetId: d.voiceAssetId, voiceWords: null, voiceMode: 'recording' }); }
   if (d.voiceMode && d.voiceMode !== s.voiceMode) Object.assign(patch, { voiceMode: d.voiceMode, ...(d.voiceAssetId ? {} : dropVoice(s)), ...(s.status === 'needs_voice' || s.status === 'needs_cost' ? { status: 'script_review' } : {}) });
-  if (d.presenterAssetId !== undefined) { if (d.presenterAssetId) await kindOf(db, actor.orgId, d.presenterAssetId, ['video'], 'presenter'); Object.assign(patch, { presenterAssetId: d.presenterAssetId, template: d.presenterAssetId ? TEMPLATES[1] : TEMPLATES[0] }); }
+  if (d.presenterAssetId !== undefined) { if (d.presenterAssetId) await kindOf(db, actor.orgId, d.presenterAssetId, ['video'], 'presenter'); Object.assign(patch, { presenterAssetId: d.presenterAssetId, template: templateFor(styleOf(s.template), !!d.presenterAssetId) }); }
+  if (d.style) patch.template = templateFor(d.style, ((patch.template ?? s.template) as TemplateId).endsWith('-avatar'));
   if (d.presenterFaceY !== undefined) patch.presenterFaceY = d.presenterFaceY;
   if (d.music) patch.music = d.music;
   return patchShort(db, id, patch);

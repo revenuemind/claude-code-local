@@ -398,6 +398,7 @@ export const rmShorts = pgTable('rm_shorts', {
   notes: jsonb('notes').$type<Array<{ at: string; text: string }>>().notNull().default([]),
   exportDir: text('export_dir'),
   kit: jsonb('kit').$type<Record<string, unknown>>(), // carousel pictures and the second opening, see lib/rm/versions.ts
+  gift: jsonb('gift').$type<Record<string, unknown>>(), // what viewers get for a comment, see lib/rm/gifts.ts
   daily: jsonb('daily').$type<Record<string, unknown>>(), // set when the daily run made it, see lib/rm/daily.ts
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   createdAt: createdAt(),

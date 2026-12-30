@@ -8,6 +8,7 @@ import { createAsset, createAssetFromFile, getAsset } from '../services/assets';
 import { getBrand } from '../services/brands';
 import { videoLook } from './clients';
 import type { Look } from './look';
+import { withGift, type Gift } from './gifts';
 import type { Actor } from '../services/context';
 import { resolveCredentials } from '../services/engines';
 import { recordUsage } from '../services/usage';
@@ -79,10 +80,10 @@ const script = forShort(async (ctx, s, work) => {
   const images = await Promise.all(s.imageAssetIds.map(async (id) => ({ id, name: (await getAsset(ctx.db, s.orgId, id)).name })));
   const brand = s.brandId ? await getBrand(ctx.db, s.orgId, s.brandId).catch(() => null) : null;
   const brief = brand ? [`Client: ${brand.name}`, brand.voice, brand.guidelines].filter(Boolean).join('\n') : st.brief;
-  const input = { kind: s.inputKind as 'topic', text, language, seconds: s.seconds, brief, codeWord: brand ? undefined : st.codeWord || undefined, images };
+  const input = { kind: s.inputKind as 'topic', text, language, seconds: s.seconds, brief, codeWord: brand ? undefined : st.codeWord || undefined, gift: s.gift as unknown as Gift | null, images };
   const before = s.script ? scriptSchema.parse(s.script) : null;
   const onDoing = (x: Doing) => setLive(s.id, x.kind === 'write' ? { doing: { kind: 'write', text: '' }, scenes: scenesSoFar(x.text) } : { doing: x });
-  const next = note && before ? await reviseScript(input, before, note, !!s.voiceAssetId, ctx.signal, onDoing) : await writeScript(input, ctx.signal, onDoing);
+  const next = withGift(note && before ? await reviseScript(input, before, note, !!s.voiceAssetId, ctx.signal, onDoing) : await writeScript(input, ctx.signal, onDoing), input.gift);
   if (ctx.signal.aborted) throw new Error('canceled');
   const saidChanged = !!before && narrationOf(before) !== narrationOf(next);
   const lostVoice = saidChanged && !!s.voiceAssetId && s.inputKind !== 'recording';
@@ -168,7 +169,7 @@ const kit: Handler = async (ctx) => {
     } catch (e) { if (ctx.signal.aborted) throw e; trouble.push((e as Error).message); }
     const cut = p.scene !== undefined ? cutOf(timing, p.scene) : pickOpening(sc, timing);
     if (cut) try {
-      const out = path.join(work, 'opening.mp4'); await makeOpening(await localFile(ctx, s.videoAssetId), cut, out, ctx.signal, await lookOf(ctx, s));
+      const out = path.join(work, 'opening.mp4'); await makeOpening(await localFile(ctx, s.videoAssetId), cut, out, ctx.signal, await lookOf(ctx, s), s.template as TemplateId);
       made.alt = { ...cut, assetId: (await createAssetFromFile(ctx.db, { ...base, name: `short-${short}-opening-2.mp4`, filePath: out, mimeType: 'video/mp4', kind: 'render' })).id };
     } catch (e) { if (ctx.signal.aborted) throw e; trouble.push((e as Error).message); }
     const before = now.alt; await put({ ...made, state: trouble.length ? 'failed' : 'ready', error: trouble.length ? trouble.join(' | ').slice(0, 600) : undefined });

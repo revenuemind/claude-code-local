@@ -10,7 +10,7 @@ import { sameWord } from './captions';
 export type Sfx = 'pop' | 'whoosh' | 'ding' | 'alert' | 'thud' | 'type' | 'tick' | 'riser';
 export interface SfxCue { sound: Sfx; at: number; volume?: number }
 export interface SceneHtml { html: string; sfx: SfxCue[] }
-export interface SceneCtx { icons: Record<string, string>; rtl: boolean; media: (assetId: string) => string | null; index: number; metric: boolean }
+export interface SceneCtx { icons: Record<string, string>; rtl: boolean; media: (assetId: string) => string | null; index: number; metric: boolean; /** The style with depth: the scene stays a moment longer, so that two scenes meet in one move, and its parts come in sooner. */ depth?: boolean; last?: boolean }
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
@@ -34,6 +34,16 @@ const HEB = /[\u0590-\u05FF]/;
 const withUnit = (value: string, unit: string) => (HEB.test(unit) ? `<bdi dir="ltr">${esc(value)}</bdi>&nbsp;${esc(unit)}` : `<bdi dir="ltr">${esc(value + unit)}</bdi>`);
 const r = (n: number) => Math.round(n * 1000) / 1000;
 
+/** What the scene feels like: the space around it takes this color in the style with depth. */
+export function toneOf(v: Visual): string {
+  if (v.type === 'stamp' || v.type === 'counter' || v.type === 'swarm') return v.tone;
+  if (v.type === 'stream') return v.block ? 'good' : v.tone;
+  if (v.type === 'call') return v.state === 'missed' ? 'bad' : v.state === 'answered' ? 'good' : 'neutral';
+  if (v.type === 'burst') return v.fail ? 'bad' : 'neutral';
+  if (v.type === 'gift' || v.type === 'cta') return 'accent';
+  return 'neutral';
+}
+
 export function sceneHtml(scene: Scene, t: SceneTiming, ctx: SceneCtx): SceneHtml {
   const start = t.start / 1000; const end = t.end / 1000; const dur = end - start;
   const sfx: SfxCue[] = [];
@@ -49,9 +59,11 @@ export function sceneHtml(scene: Scene, t: SceneTiming, ctx: SceneCtx): SceneHtm
     }
     return null;
   };
+  /** The last time a word is said: "a guide" is named first, and only then asked for. */
+  const asked = (cue: string): number | null => { let s: number | null = null; for (let n = spoken(cue); n !== null; n = spoken(cue, n)) s = n; return s; };
   /** Appearance times for a list: on the spoken cue when there is one, else evenly over the first part of the scene. */
   const times = (cues: Array<string | undefined>, opts: { from?: number; share?: number } = {}): number[] => {
-    const first = start + (opts.from ?? 0.35);
+    const first = start + (opts.from ?? 0.35) * (ctx.depth ? 0.45 : 1);
     const lastOk = Math.max(first + 0.1, end - 0.9);
     const span = Math.max(0, Math.min((dur - 0.9) * (opts.share ?? 0.62), 0.95 * (cues.length - 1)));
     const even = cues.map((_, i) => first + (cues.length > 1 ? (span * i) / (cues.length - 1) : 0));
@@ -67,13 +79,15 @@ export function sceneHtml(scene: Scene, t: SceneTiming, ctx: SceneCtx): SceneHtm
   // The first frame is the hook and the thumbnail: whatever opens the first scene is already on screen.
   const at = (time: number, kind: string, extra = '') => `data-at="${r(time)}" data-in="${ctx.index === 0 && time <= start + 0.45 ? 'none' : kind}"${extra}`;
 
+  const tail = ctx.depth && !ctx.last ? 0.3 : 0; const lane = ctx.depth && ctx.index % 2 ? 40 : 0;
+  const canvas = (kind: string, p: object) => `<canvas class="fxc" width="900" height="620" data-fx="${kind}" data-from="${r(start)}" data-to="${r(end + tail)}" data-p="${esc(JSON.stringify(p))}" data-layout-ignore></canvas>`;
   const body = build(scene.visual);
   sfx.push({ sound: 'whoosh', at: Math.max(0, start - 0.08), volume: ctx.index === 0 ? 0.5 : 0.4 });
   const metric = ctx.metric && scene.metric
     ? `<div class="metric clip" id="m${ctx.index}" data-start="${r(start)}" data-duration="${r(dur)}" data-track-index="3"><div class="metric-in" ${at(start + 0.5, 'up')}><b dir="${HEB.test(scene.metric.value) ? 'rtl' : 'ltr'}">${rich(scene.metric.value)}</b><span>${rich(scene.metric.label)}</span></div></div>` : '';
   return {
     html: `<div class="heading clip" id="h${ctx.index}" data-start="${r(start)}" data-duration="${r(dur)}" data-track-index="2"><div class="pill fit" data-max="50" data-min="30" ${at(start, ctx.index === 0 ? 'none' : 'pill')}>${rich(scene.heading)}</div></div>
-<section class="scene clip v-${scene.visual.type}" id="s${ctx.index}" data-start="${r(start)}" data-duration="${r(dur)}" data-track-index="1"><div class="scene-in" data-scene-in="${r(start)}" data-scene-out="${r(end)}">${body}</div></section>
+<section class="scene clip v-${scene.visual.type}" id="s${ctx.index}" data-start="${r(start)}" data-duration="${r(dur + tail)}" data-track-index="${1 + lane}" data-tone="${toneOf(scene.visual)}"><div class="scene-in" data-scene-in="${r(start)}" data-scene-out="${r(end)}">${body}</div></section>
 ${metric}`,
     sfx,
   };
@@ -170,6 +184,30 @@ ${metric}`,
         const b = r(Math.max(start + 0.5, Math.min(end - 1.1, (spoken(v.word) ?? start + dur * 0.35) - 0.1)));
         sfx.push({ sound: 'pop', at: b, volume: 0.55 }, { sound: 'ding', at: Math.min(end - 0.6, b + 0.7), volume: 0.45 });
         return `<div class="cta"><div class="tile xl" ${at(start + 0.08, 'pop')}>${ic(v.icon)}</div><h3 class="fit" data-max="60" data-min="38" ${at(start + 0.2, 'up')}>${rich(v.line)}</h3>${v.word ? `<div class="word fit" data-max="96" data-min="56" ${at(b, 'pop')}>${rich(v.word)}</div>` : ''}<div class="btn go" ${at(Math.min(end - 0.6, b + 0.7), 'pop')} data-pulse="${r(b + 1.4)}">${rich(v.button)}</div></div>`;
+      }
+      case 'swarm': {
+        const c = r(Math.max(start + 0.25, Math.min(end - 1.4, (spoken(v.cue) ?? start + dur * 0.3) - 0.1))); const d = r(Math.max(0.9, Math.min(3, end - c - 0.7)));
+        sfx.push({ sound: v.mode === 'gather' ? 'riser' : 'alert', at: c, volume: 0.35 }, { sound: v.mode === 'gather' ? 'ding' : 'whoosh', at: c + d * (v.mode === 'gather' ? 1 : 0.4), volume: 0.4 });
+        const dec = Number.isInteger(v.count) ? 0 : 1;
+        return `<div class="swarm ${v.mode} ${v.tone}">${canvas('swarm', { mode: v.mode, n: Math.round(Math.max(48, Math.min(230, v.count))), at: c, d, tone: v.tone })}${v.mode === 'gather' || v.mode === 'lose' ? `<div class="tile xl core" ${at(start + 0.05, 'pop')}>${ic(v.icon)}</div>` : `<div class="tile corner" ${at(start + 0.2, 'pop')}>${ic(v.icon)}</div>`}<div class="sum" ${at(start + 0.15, 'up')}><b dir="${HEB.test(v.suffix) || HEB.test(v.prefix) ? 'rtl' : 'ltr'}"><span class="suf">${esc(v.prefix)}</span><span data-count="0,${v.count},${dec}" data-from="${v.mode === 'gather' ? c : r(start + 0.2)}" data-dur="${v.mode === 'gather' ? r(d * 0.92) : r(Math.max(0.6, c + d * 0.8 - start - 0.2))}">${v.count.toFixed(dec)}</span><span class="suf">${esc(v.suffix)}</span></b><span class="lb">${rich(v.label)}</span></div></div>`;
+      }
+      case 'stream': {
+        const c = r(Math.max(start + 0.35, Math.min(end - 1.3, (spoken(v.cue) ?? start + dur * 0.3) - 0.1))); const b = v.block ? r(Math.max(c + 0.5, Math.min(end - 0.8, c + 0.9))) : null;
+        sfx.push({ sound: 'pop', at: start + 0.1, volume: 0.5 }, { sound: 'whoosh', at: c, volume: 0.45 }); if (b) sfx.push({ sound: 'thud', at: b, volume: 0.6 });
+        const tile = (x: { icon: string; label: string }, side: string, t0: number) => `<div class="node ${side}" ${at(t0, side === 'a' ? 'side' : 'side-l')}><div class="tile">${ic(x.icon)}</div><span>${rich(x.label)}</span></div>`;
+        return `<div class="stream ${v.tone}${b ? ' blocked' : ''}">${canvas('stream', { at: c, block: b, rtl: ctx.rtl, tone: v.tone })}${tile(v.from, 'a', start + 0.05)}${tile(v.to, `b${v.block ? ' good' : ''}`, start + 0.22)}${v.block ? `<div class="stamp fit" data-max="92" data-min="50" ${at(b!, 'stamp')}>${rich(v.block)}</div>` : v.count !== undefined || v.label ? `<div class="sum" ${at(c - 0.1, 'up')}>${v.count !== undefined ? `<b dir="ltr"><span data-count="0,${v.count},0" data-from="${c}" data-dur="${r(Math.max(0.6, Math.min(1.8, end - c - 0.7)))}">${v.count}</span></b>` : ''}${v.label ? `<span class="lb">${rich(v.label)}</span>` : ''}</div>` : ''}</div>`;
+      }
+      case 'feed': {
+        const ts = times(v.items.map((m) => m.cue), { from: 0.25, share: 0.62 });
+        ts.forEach((x) => sfx.push({ sound: 'pop', at: x, volume: 0.4 }));
+        return `<div class="feed n${v.items.length}${v.total !== undefined || v.label ? ' withsum' : ''}">${canvas('feed', { at: r(start), n: 90 })}<div class="fhead" ${at(start + 0.05, 'fade')}><div class="tile sm">${ic(v.icon)}</div><b>${rich(v.title)}</b></div>${v.items.map((m, i) => `<div class="frow ${m.tone}" ${at(ts[i], i % 2 ? 'side-l' : 'side')}><i></i><span class="fit" data-max="38" data-min="25" dir="${HEB.test(m.text) ? 'rtl' : 'ltr'}">${rich(m.text)}</span></div>`).join('')}${v.total !== undefined || v.label ? `<div class="sum" ${at(ts[0] + 0.2, 'up')}>${v.total !== undefined ? `<b dir="ltr"><span data-count="0,${v.total},0" data-from="${r(ts[0] + 0.2)}" data-dur="${r(Math.max(0.8, end - ts[0] - 1.2))}">${v.total}</span></b>` : ''}${v.label ? `<span class="lb">${rich(v.label)}</span>` : ''}</div>` : ''}</div>`;
+      }
+      case 'gift': {
+        const open = r(start + 0.3); const w = r(Math.max(open + 0.7, Math.min(end - 1.9, (asked(v.word) ?? start + dur * 0.4) - 0.15))); const go = r(Math.min(end - 0.9, w + 0.95));
+        const it = v.items.map((_, i) => r(open + 0.45 + i * 0.18));
+        sfx.push({ sound: 'riser', at: start + 0.02, volume: 0.35 }, { sound: 'pop', at: open + 0.1, volume: 0.6 }, { sound: 'type', at: w, volume: 0.4 }, { sound: 'whoosh', at: go, volume: 0.45 }, { sound: 'ding', at: go + 0.45, volume: 0.5 });
+        return `<div class="giftw"><div class="gtop"><div class="book" ${at(open, 'book')}><div class="spine"></div><div class="cover">${ic(v.icon)}<b class="fit" data-max="40" data-min="24">${rich(v.title)}</b></div></div><div class="gside"><h3 class="fit" data-max="52" data-min="30" ${at(open + 0.15, 'up')}>${v.items.length ? (ctx.rtl ? 'מה מקבלים' : 'What you get') : rich(v.title)}</h3>${v.items.map((x, i) => `<p ${at(it[i], 'side')}><i>${ic('check')}</i><span class="fit" data-max="37" data-min="25">${rich(x)}</span></p>`).join('')}</div></div>
+<div class="ask" ${at(w - 0.35, 'up')}><small>${ctx.rtl ? 'כתבו בתגובות' : 'Comment'}</small><b data-w="${w}"><span ${at(w, HEB.test(v.word) ? 'type-rtl' : 'type', ' data-dur="0.45"')}>${rich(v.word)}</span></b><i class="send" ${at(w - 0.2, 'pop')} data-pulse="${go}">${ic('send')}</i></div>${v.line ? `<div class="dm" ${at(go + 0.4, 'pop')}>${ic('mail')}<span>${rich(v.line)}</span></div>` : ''}</div>`;
       }
       case 'media': {
         const src = ctx.media(v.assetId);

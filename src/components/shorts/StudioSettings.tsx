@@ -5,6 +5,7 @@ import { apiFetch } from '@/lib/client/api';
 import type { Part } from '@/lib/rm/doctor';
 import type { RmSettings } from '@/lib/rm/settings';
 import { Busy, useRm, useRun } from './lib';
+import { GiftsEditor, StylePicker, whole } from './Gifts';
 import { BackupCard, NotifyCard } from './SystemCards';
 import { VoicePicker } from './VoicePicker';
 
@@ -21,7 +22,7 @@ export function StudioSettings({ initial, exportRoot, local }: { initial: RmSett
     <div className="mx-auto max-w-5xl space-y-8 pb-10">
       <header><h1 className="font-display text-2xl font-extrabold md:text-3xl">{c.title}</h1><p className="mt-1 text-sm text-mute">{c.sub}</p></header>
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void run('save', async () => setF((await apiFetch<{ settings: RmSettings }>('/api/shorts/settings', { method: 'PUT', body: f })).settings), d.script.saved); }}>
+        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void run('save', async () => setF((await apiFetch<{ settings: RmSettings }>('/api/shorts/settings', { method: 'PUT', body: { ...f, gifts: f.gifts.filter(whole) } })).settings), d.script.saved); }}>
           <Field label={c.brief} hint={c.briefHelp}><textarea className="field min-h-40 leading-relaxed" maxLength={3000} value={f.brief} onChange={(e) => set('brief', e.target.value)} /></Field>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={c.code} hint={c.codeHelp}><input className="field" dir="auto" maxLength={14} value={f.codeWord} onChange={(e) => set('codeWord', e.target.value)} /></Field>
@@ -29,6 +30,8 @@ export function StudioSettings({ initial, exportRoot, local }: { initial: RmSett
             <Field label={c.quality}><select className="field" value={f.avatarQuality} onChange={(e) => set('avatarQuality', e.target.value as '1080p')}><option value="1080p">1080p</option><option value="720p">720p</option></select></Field>
             <Field label={c.face} hint={c.faceHelp}><input className="field" type="number" min={100} max={1500} value={f.presenterFaceY} onChange={(e) => set('presenterFaceY', Math.round(Number(e.target.value)))} /></Field>
           </div>
+          <div className="border-t border-line pt-5"><StylePicker value={f.style} onChange={(v) => set('style', v)} /></div>
+          <div id="gifts" className="scroll-mt-20 border-t border-line pt-5"><GiftsEditor value={f.gifts} onChange={(v) => set('gifts', v)} /></div>
           <div id="voice" className="scroll-mt-20 border-t border-line pt-5"><VoicePicker f={f} set={set} /></div>
           <Field label={c.eleven} hint={c.elevenHelp}><input className="field" dir="ltr" maxLength={120} value={f.elevenVoiceId} onChange={(e) => set('elevenVoiceId', e.target.value)} /></Field>
           <button className="btn btn-primary btn-lg w-full sm:w-auto" disabled={!!busy}><Busy on={busy === 'save'}>{c.save}</Busy></button>

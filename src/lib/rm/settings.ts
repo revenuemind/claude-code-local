@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { DB } from '../db/client';
 import { localServer, VOICE_NAMES } from './voice';
 import { appSettings } from '../db/schema';
+import { giftsSchema } from './gifts';
+import { STYLES } from './types';
 import { assertCan, type Actor } from '../services/context';
 
 export const settingsSchema = z.object({
@@ -22,6 +24,9 @@ export const settingsSchema = z.object({
   serverVoice: z.string().trim().max(120).default(''),
   defaultPresenterAssetId: z.string().max(80).nullable().default(null),
   presenterFaceY: z.number().int().min(100).max(1500).default(420),
+  /** How new videos look, the daily ones too. */
+  style: z.enum(STYLES).default('classic'),
+  gifts: giftsSchema.default([]),
 });
 export type RmSettings = z.infer<typeof settingsSchema>;
 const KEY = 'rm.settings';

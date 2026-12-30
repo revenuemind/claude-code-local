@@ -65,6 +65,7 @@ export function musicBed(file: string, durationMs: number, mood: SynthOptions['m
 }
 
 /** Final pass: picture untouched, sound levelled for the networks, moov atom first so phones start at once. */
-export async function master(input: string, output: string, target = -14.5, signal?: AbortSignal) {
-  await run(FFMPEG, ['-y', '-v', 'error', '-i', input, '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'copy', '-af', `loudnorm=I=${target}:TP=-1.5:LRA=11,aresample=48000`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', output], { timeoutMs: 600_000, signal });
+/** `pack`: a picture where everything moves comes out twice as large as it has to be, so it is written again at a size that is fit to upload. */
+export async function master(input: string, output: string, target = -14.5, signal?: AbortSignal, pack = false) {
+  await run(FFMPEG, ['-y', '-v', 'error', '-i', input, '-map', '0:v:0', '-map', '0:a:0', ...(pack ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p'] : ['-c:v', 'copy']), '-af', `loudnorm=I=${target}:TP=-1.5:LRA=11,aresample=48000`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', output], { timeoutMs: pack ? 1_800_000 : 600_000, signal });
 }
